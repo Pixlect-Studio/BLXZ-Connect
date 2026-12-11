@@ -1,1 +1,359 @@
-<!-- BLXZ-Connect placeholder -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BLXZ-Connect</title>
+<meta name="author" content="Pixlect Studio">
+<meta name="copyright" content="Copyright © 2026 Pixlect Studio. All rights reserved.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235865f2'/%3E%3Crect x='17' y='17' width='30' height='30' rx='6' fill='white' transform='rotate(-15 32 32)'/%3E%3C/svg%3E">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{--bg0:#1e1f22;--bg1:#2b2d31;--bg2:#313338;--bg3:#383a40;--tx:#dbdee1;--mut:#949ba4;--acc:#5865f2;--grn:#23a55a;--red:#f23f43;--yel:#f0b232}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg2);color:var(--tx);font-family:Inter,"gg sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button{font-family:inherit}
+.hide{display:none!important}
+/* login */
+#login{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 20% 20%,#5865f2 0,transparent 45%),radial-gradient(circle at 80% 80%,#eb459e 0,transparent 45%),#1e1f22;z-index:50;padding:16px}
+#login .box{width:min(420px,100%);background:var(--bg2);border-radius:14px;padding:30px 28px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.brand{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:6px}
+.brand b{display:inline-block;width:34px;height:34px;background:#fff;border-radius:8px;transform:rotate(-15deg)}
+.brand span{font-size:30px;font-weight:900;letter-spacing:1px;color:#fff}
+#login h2{margin:4px 0 4px;text-align:center;font-size:20px}
+#login p.s{margin:0 0 20px;text-align:center;color:var(--mut);font-size:14px}
+#login label{display:block;font-size:12px;font-weight:800;text-transform:uppercase;color:#b5bac1;margin:12px 0 6px;letter-spacing:.3px}
+#login input{width:100%;padding:12px;border-radius:6px;border:0;background:var(--bg0);color:#fff;font-size:16px;outline:none}
+#login input:focus{box-shadow:0 0 0 2px var(--acc)}
+.btn{border:0;border-radius:6px;padding:12px 16px;font-weight:800;font-size:15px;cursor:pointer;background:var(--acc);color:#fff;width:100%}
+.btn:hover{filter:brightness(1.1)}.btn:disabled{opacity:.6;cursor:default}
+.btn.ghost{background:var(--bg3)}
+.btn.alt{background:transparent;color:#00a8fc;width:auto;padding:6px 0;font-weight:700}
+#lmsg{min-height:20px;color:var(--red);font-size:14px;margin:10px 0 4px;font-weight:600}#lmsg.ok{color:var(--mut)}
+.cpy{margin-top:16px;text-align:center;color:var(--mut);font-size:11px;line-height:1.4}
+.cpyS{padding:6px 10px;color:var(--mut);font-size:10px;background:#232428;text-align:center;border-top:1px solid #1f2023}
+.rem{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:var(--mut);font-size:14px}
+/* app */
+#app{display:grid;grid-template-columns:72px 240px 1fr 240px;height:100%}
+#rail{background:var(--bg0);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0}
+.srv{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);cursor:pointer;transition:border-radius .2s,background .2s;font-size:20px;position:relative}
+.srv:hover,.srv.on{border-radius:16px;background:var(--acc)}
+.srv b{display:inline-block;width:20px;height:20px;background:#fff;border-radius:5px;transform:rotate(-15deg)}
+.srv.on::before{content:'';position:absolute;left:-12px;width:4px;height:36px;border-radius:0 4px 4px 0;background:#fff}
+.sep{width:32px;height:2px;background:var(--bg3);border-radius:2px}
+#side{background:var(--bg1);display:flex;flex-direction:column;min-width:0}
+#side .hd{height:48px;display:flex;align-items:center;padding:0 16px;font-weight:900;border-bottom:1px solid #1f2023;box-shadow:0 1px 0 rgba(0,0,0,.2)}
+#side .lst{flex:1;overflow-y:auto;padding:10px 8px}
+.cat{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;padding:14px 8px 6px;letter-spacing:.3px}
+.ch{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:5px;color:var(--mut);cursor:pointer;font-weight:600;font-size:15px}
+.ch:hover{background:rgba(255,255,255,.05);color:var(--tx)}.ch.on{background:rgba(255,255,255,.09);color:#fff}
+.ch .h{font-size:20px;line-height:1;opacity:.8}.ch .unr{margin-left:auto;background:var(--red);color:#fff;border-radius:9px;font-size:11px;padding:1px 6px;font-weight:800}
+.me{height:56px;background:#232428;display:flex;align-items:center;gap:8px;padding:0 10px}
+.me .nm{flex:1;min-width:0}.me .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.me .nm small{color:var(--mut);font-size:12px}
+.ib{border:0;background:transparent;color:var(--mut);font-size:18px;cursor:pointer;border-radius:5px;padding:6px}.ib:hover{background:rgba(255,255,255,.07);color:#fff}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;flex:none;position:relative;font-size:15px}
+.av .st{position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;border:3px solid var(--bg1);background:#80848e}.av .st.on{background:var(--grn)}.av .st.game{background:var(--yel)}
+#main{display:flex;flex-direction:column;min-width:0;background:var(--bg2)}
+#main .hd{height:48px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid #26272b;box-shadow:0 1px 0 rgba(0,0,0,.15);font-weight:800;flex:none}
+#main .hd .tp{color:var(--mut);font-weight:500;font-size:14px;border-left:1px solid var(--bg3);padding-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menuBtn,#memBtn{display:none}
+#msgs{flex:1;overflow-y:auto;padding:16px 0 8px}
+.welcome{padding:16px 16px 20px;border-bottom:1px solid var(--bg3);margin-bottom:8px}.welcome .big{width:64px;height:64px;border-radius:50%;background:var(--bg3);display:grid;place-items:center;font-size:34px;margin-bottom:8px}
+.welcome h1{margin:0 0 4px;font-size:28px}.welcome p{margin:0;color:var(--mut)}
+.m{display:flex;gap:14px;padding:4px 16px;position:relative}
+.m:hover{background:rgba(0,0,0,.07)}
+.m.first{margin-top:12px}
+.m .av{width:40px;height:40px}
+.m .gutter{width:40px;flex:none;color:transparent;font-size:11px;text-align:center;padding-top:4px}.m:hover .gutter{color:var(--mut)}
+.m .bd{min-width:0;flex:1}
+.m .top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.m .top b{font-size:15px;cursor:pointer}.m .top b:hover{text-decoration:underline}
+.m .top time{font-size:12px;color:var(--mut)}
+.role{font-size:10px;font-weight:900;padding:1px 5px;border-radius:4px;color:#fff;letter-spacing:.3px}
+.m .tx{font-size:15px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;color:var(--tx)}
+.m .tx a{color:#00a8fc}
+.m .del{position:absolute;right:16px;top:2px;display:none;border:0;background:var(--bg1);color:var(--red);border-radius:5px;cursor:pointer;padding:4px 7px}.m:hover .del{display:block}
+.sysm{color:var(--mut);font-size:14px;padding:4px 16px 4px 70px;font-style:italic}
+.play{margin-top:6px;max-width:440px;border-radius:10px;overflow:hidden;background:var(--bg1);border-left:4px solid var(--acc);display:flex;gap:12px;padding:12px;align-items:center}
+.play .gi{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;font-size:30px;flex:none}
+.play .gt{flex:1;min-width:0}.play .gt small{color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}.play .gt b{display:block;font-size:17px;margin:2px 0}.play .gt span{color:var(--mut);font-size:13px}
+.play a.join{background:var(--grn);color:#fff;text-decoration:none;font-weight:900;border-radius:6px;padding:10px 16px;flex:none}.play a.join:hover{filter:brightness(1.1)}
+#composer{padding:0 16px 20px;flex:none;position:relative}
+#composer .wrap{display:flex;align-items:center;gap:8px;background:var(--bg3);border-radius:8px;padding:0 10px}
+#inp{flex:1;border:0;background:transparent;color:var(--tx);font-size:15px;padding:13px 4px;outline:none;font-family:inherit;min-width:0}
+#sug{position:absolute;left:16px;right:16px;bottom:72px;background:var(--bg1);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-height:300px;overflow-y:auto;padding:6px}
+#sug .it{display:flex;gap:10px;align-items:center;padding:8px;border-radius:5px;cursor:pointer}#sug .it:hover,#sug .it.on{background:rgba(255,255,255,.07)}
+#sug .it i{font-style:normal;font-size:20px;width:28px;text-align:center}#sug .it small{color:var(--mut);margin-left:auto}
+#sug .hd2{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;padding:6px 8px}
+#typing{height:18px;font-size:12px;color:var(--mut);padding:0 16px 2px;flex:none}
+#mem{background:var(--bg1);overflow-y:auto;padding:8px}
+.mb{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:5px;cursor:pointer}.mb:hover{background:rgba(255,255,255,.05)}
+.mb .nm{min-width:0}.mb .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mb .nm small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb.off{opacity:.45}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#111214;color:#fff;padding:10px 16px;border-radius:8px;font-weight:700;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#prof{position:fixed;z-index:55;width:280px;background:var(--bg0);border-radius:10px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#prof .bn{height:60px;background:var(--acc)}#prof .pa{margin:-30px 0 0 14px;width:72px;height:72px;border-radius:50%;border:6px solid var(--bg0);font-size:28px}
+#prof .pb{padding:8px 14px 14px}#prof .pb h3{margin:0 0 2px}#prof .pb p{margin:0 0 12px;color:var(--mut);font-size:13px}
+#net{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--red);color:#fff;padding:8px 14px;border-radius:8px;font-weight:800;font-size:14px;z-index:40}
+@media (max-width:1000px){#app{grid-template-columns:72px 240px 1fr}#mem{position:fixed;right:0;top:48px;bottom:0;width:260px;z-index:30;box-shadow:-8px 0 24px rgba(0,0,0,.4);display:none}#mem.open{display:block}#memBtn{display:inline-block}}
+@media (max-width:700px){#app{grid-template-columns:1fr}#rail,#side{position:fixed;top:0;bottom:0;z-index:31;display:none}#rail{left:0;width:72px}#side{left:72px;width:250px}body.nav #rail,body.nav #side{display:flex}#menuBtn{display:inline-block}.m{gap:10px;padding:4px 10px}.sysm{padding-left:60px}}
+</style>
+</head>
+<body>
+<!--
+  BLXZ-Connect: the BloxZ chat app. Hosted at https://pixlect-studio.github.io/BLXZC/ (a separate app, not part of index.html). No games here, just chatting with your BloxZ account.
+  Copyright © 2026 Pixlect Studio. All rights reserved.
+  BLXZ-Connect is proprietary software. Public availability does not mean it is open source. You may not copy, redistribute,
+  republish, modify for distribution, sell, remove this notice, or reupload it under another name without written permission from Pixlect Studio.
+  Uses the same BloxZ accounts and Firebase database as BloxZ (paths under BloxZ/Connect).
+-->
+<div id="login">
+ <div class="box">
+  <div class="brand"><b></b><span>BLXZ-Connect</span></div>
+  <h2>Welcome back!</h2>
+  <p class="s">Sign in with your BloxZ account to chat with everyone.</p>
+  <button class="btn" id="lbz" style="background:#23a55a;display:flex;align-items:center;justify-content:center;gap:10px"><b style="display:inline-block;width:18px;height:18px;background:#fff;border-radius:4px;transform:rotate(-15deg)"></b>Connect with BloxZ</button>
+  <div style="display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;font-weight:800;margin:16px 0 0"><span style="flex:1;height:1px;background:var(--bg3)"></span>OR SIGN IN WITH YOUR PASSWORD<span style="flex:1;height:1px;background:var(--bg3)"></span></div>
+  <label for="lu">Username</label><input id="lu" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false">
+  <label for="lp">Password</label><input id="lp" type="password" maxlength="64" autocomplete="current-password">
+  <div class="rem"><input type="checkbox" id="lr" checked style="width:auto"><label for="lr" style="margin:0;text-transform:none;font-weight:600;font-size:14px;color:var(--mut)">Keep me signed in</label></div>
+  <div id="lmsg"></div>
+  <button class="btn" id="lgo">Sign in</button>
+  <div style="margin-top:10px;font-size:14px;color:var(--mut)">No BloxZ account? <button class="btn alt" id="lnew">Create one</button></div>
+  <div class="cpy">© Pixlect Studios · BLXZ-Connect is copyright protected. All rights reserved.</div>
+ </div>
+</div>
+
+<div id="app" class="hide">
+ <nav id="rail">
+  <div class="srv on" title="BloxZ Community"><b></b></div>
+  <div class="sep"></div>
+  <a class="srv" id="openBz" title="Open BloxZ" href="https://www.bloxz.pixlect-studios.com/" target="_blank" rel="noopener" style="text-decoration:none">🎮</a>
+ </nav>
+ <aside id="side">
+  <div class="hd">BloxZ Community</div>
+  <div class="lst" id="chList"></div>
+  <div class="me"><div class="av" id="meAv"><span class="st on"></span></div><div class="nm"><b id="meNm"></b><small id="meRl">Online</small></div><button class="ib" id="outBtn" title="Sign out">⏏</button></div>
+  <div class="cpyS">© Pixlect Studios · BLXZ-Connect is copyright protected. All rights reserved.</div>
+ </aside>
+ <main id="main">
+  <div class="hd"><button class="ib" id="menuBtn">☰</button><span id="chTitle"># general</span><span class="tp" id="chTopic"></span><span style="flex:1"></span><button class="ib" id="memBtn" title="Members">👥</button></div>
+  <div id="msgs"></div>
+  <div id="typing"></div>
+  <div id="composer">
+   <div id="sug" class="hide"></div>
+   <div class="wrap"><button class="ib" id="plusBtn" title="Invite people to play">🎮</button><input id="inp" maxlength="300" placeholder="Message #general" autocomplete="off"><button class="ib" id="sendBtn" title="Send">➤</button></div>
+  </div>
+ </main>
+ <aside id="mem"></aside>
+</div>
+<div id="prof" class="hide"></div>
+<div id="toast" class="hide"></div>
+<div id="net" class="hide">📡 Can't reach the BloxZ servers. Reconnecting…</div>
+
+<script>
+(function(){
+const FBC={apiKey:"AIzaSyBd64rDBVLAgK9HxLmxd5uauBMxQtpUE5c",authDomain:"racing-gamer-giga.firebaseapp.com",databaseURL:"https://racing-gamer-giga-default-rtdb.firebaseio.com",projectId:"racing-gamer-giga",storageBucket:"racing-gamer-giga.firebasestorage.app",messagingSenderId:"780868062717",appId:"1:780868062717:web:5a752c32628116aa7fdd94"};
+const SITE='https://www.bloxz.pixlect-studios.com/';
+const GAMES=[["racer","APEX RACER","Racing"],["sr","SPEEDRUNNERS","Parkour"],["obby-easy","OBBY · EASY","Parkour"],["obby-medium","OBBY · MEDIUM","Parkour"],["obby-hard","OBBY · HARD","Parkour"],["obby-wall","HARD OBBY: WALLHOPS","Parkour"],["ice","FALLING ICE","Survival"],["circuit","NEON CIRCUIT","Racing"],["stunt","STUNT YARD","Car"],["farm","BUX FARMING","Tycoon"],["mine","BUX MINING","Tycoon"],["aqua","BUX AQUARIUM","Tycoon"],["candy","BUX CANDY","Tycoon"],["cubedef","CUBE DEFENDERS","Tower Defense"],["br","BLOCK RACERS","Racing"],["arena","CUBE ARENA","Shooter"],["hs","HIDE & SEEK","Party"],["golf","CUBE GOLF","Sports"],["ctf","CUBE CAPTURE","Action"],["bomb","CUBE BOMB","Party"],["lava","FLOOR IS LAVA RUSH","Party"],["brawl","CUBE BRAWL","Action"],["sky","CUBE SKYWARS","Action"],["mm","MURDER MYSTERY","Party"],["trivia","TRIVIA TILES","Party"],["fish","CUBE FISHING","Casual"],["prace","PARKOUR RACE","Obby"],["kb","CUBE KART BATTLE","Racing"],["piano","PIANO RUN","Obby"],["rails","SKY RAILS","Driving"],["cloudline","CLOUDLINE","Driving"],["atp","ATP: AMONG THE PEOPLE","Social"],["clone","CLONE","Social"],["demo","DEMO","Explore"]];
+const GI={Racing:['🏎️','#ff7043'],Parkour:['🧗','#26a69a'],Survival:['🧊','#4fc3f7'],Car:['🚗','#ffa726'],Tycoon:['💰','#66bb6a'],'Tower Defense':['🏰','#8d6e63'],Shooter:['🎯','#ef5350'],Party:['🎉','#ab47bc'],Sports:['⛳','#9ccc65'],Action:['⚔️','#e53935'],Casual:['🎣','#29b6f6'],Obby:['🏃','#ff8a65'],Driving:['🚃','#5c6bc0'],Social:['💬','#ec407a'],Explore:['🌍','#42a5f5']};
+const ICON={piano:'🎹',rails:'🚃',cloudline:'☁️',atp:'🕵️',clone:'📱',fish:'🎣',golf:'⛳',mm:'🔪',trivia:'❓',bomb:'💣',lava:'🌋',hs:'🙈',kb:'🛞',br:'🏁',ice:'🧊',farm:'🌾',mine:'⛏️',aqua:'🐠',candy:'🍬'};
+const gInfo=id=>{const g=GAMES.find(x=>x[0]===id);if(!g)return null;const gi=GI[g[2]]||['🎮','#5865f2'];return{id,name:g[1],genre:g[2],ic:ICON[id]||gi[0],col:gi[1]}};
+const CHANNELS=[
+ {id:'general',name:'general',topic:'Talk about anything BloxZ'},
+ {id:'lfg',name:'looking-to-play',topic:'Find people to play with. Type /play to invite everyone!'},
+ {id:'atp',name:'atp-rooms',topic:'Share your ATP room codes: /play atp CODE'},
+ {id:'help',name:'help',topic:'Ask questions, staff and friendly players will help'},
+ {id:'offtopic',name:'off-topic',topic:'Anything else (be nice!)'}];
+/* In-game chats: the SAME chat players see inside BloxZ (press T in a game). Talk to players in a game from here, and they can answer from the game. */
+const GCH=[['lobby','Lobby','🏠']].concat(GAMES.filter(g=>g[0]!=='atp'&&g[0]!=='cloudline').map(g=>[g[0],g[1],ICON[g[0]]||(GI[g[2]]||['🎮'])[0]]));
+let gameOpen=false;
+const RC={owner:'#ff5252',admin:'#ffb300',developer:'#ab47bc',mod:'#42a5f5',helper:'#66bb6a'},RK={player:0,helper:1,mod:2,developer:3,admin:4,owner:5};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nk=n=>String(n).toLowerCase().replace(/[.#$\[\]\/\s]/g,'_');
+const COLS=['#5865f2','#eb459e','#57f287','#fee75c','#ed4245','#3ba55c','#faa61a','#00a8fc','#9b59b6','#e67e22'];
+const colOf=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return COLS[Math.abs(h)%COLS.length]};
+const avHTML=(n,st)=>`<div class="av" style="background:${colOf(n)}">${esc(String(n||'?')[0].toUpperCase())}${st!==undefined?`<span class="st ${st}"></span>`:''}</div>`;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),2600)}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+
+/* ---------- Firebase (same database and paths as BloxZ) ---------- */
+let FB=null,db=null,raw=null,soff=0,CONN=null;
+try{FB=firebase;FB.initializeApp(FBC);raw=FB.database();db={ref:p=>raw.ref(p[0]==='.'?p:'BloxZ/'+p.replace(/^[a-z]/,c=>c.toUpperCase()))};
+ raw.ref('.info/serverTimeOffset').on('value',s=>soff=s.val()||0);
+ raw.ref('.info/connected').on('value',s=>{CONN=!!s.val();netUI()})}catch(e){console.error(e)}
+const nowS=()=>Date.now()+soff;
+let netT=null;function netUI(){clearTimeout(netT);if(CONN){$('net').classList.add('hide');return}netT=setTimeout(()=>{if(!CONN)$('net').classList.remove('hide')},6000)}
+netUI();
+
+/* ---------- sign in (BloxZ accounts: PBKDF2, same as the game) ---------- */
+const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),unhx=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+async function pwHash(pw,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return hx(await crypto.subtle.deriveBits({name:'PBKDF2',salt:unhx(salt),iterations:150000,hash:'SHA-256'},km,256))}
+const withTimeout=(p,ms,msg)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(msg)),ms))]);
+const getUser=k=>withTimeout(db.ref('users/'+k).once('value'),9000,'Cannot reach the BloxZ servers. Check your connection.').then(s=>s.val());
+function lmsg(t,ok){$('lmsg').textContent=t||'';$('lmsg').classList.toggle('ok',!!ok)}
+async function banned(k){try{const b=(await db.ref('bans/'+k).once('value')).val();if(b&&Number(b.until)>nowS()){lmsg('You are banned from BloxZ until '+new Date(b.until-soff).toLocaleTimeString()+'. Reason: '+(b.reason||'No reason'));return true}}catch(e){}return false}
+async function signIn(create){
+ if(!db){lmsg('Can\'t reach the BloxZ servers right now');return}
+ if(!(window.crypto&&crypto.subtle)){lmsg('Open BLXZ-Connect over https to sign in safely');return}
+ const u=$('lu').value.trim(),pw=$('lp').value;
+ if(!/^[A-Za-z0-9_]{3,16}$/.test(u)){lmsg('Username: 3-16 letters, numbers or _');return}
+ if(pw.length<6){lmsg('Password needs 6+ characters');return}
+ $('lgo').disabled=true;lmsg('Signing in…',1);
+ try{const k=nk(u),cur=await getUser(k);if(await banned(k))return;
+  if(create){if(cur){lmsg('That username is taken');return}const salt=hx(crypto.getRandomValues(new Uint8Array(16))),hash=await pwHash(pw,salt),p={username:u,salt,hash,role:'player',createdAt:FB.database.ServerValue.TIMESTAMP};await db.ref('users/'+k).set(p);return enter(p,hash)}
+  if(!cur){lmsg('No BloxZ account with that name. Tap "Create one".');return}
+  const h=await pwHash(pw,cur.salt);if(h!==cur.hash){lmsg('Wrong username or password');return}
+  enter(cur,h)}
+ catch(e){lmsg((e.message||String(e)).replace('Firebase: ',''))}finally{$('lgo').disabled=false}}
+let ME=null;
+function enter(p,hash){
+ ME={k:nk(p.username),n:p.username,r:RK[p.role]!==undefined?p.role:'player'};
+ if($('lr').checked){ls('bloxz-user',p.username);ls('bloxz-cred',hash)}
+ $('lp').value='';lmsg('');$('login').classList.add('hide');$('app').classList.remove('hide');start()}
+async function signInWith(u,c,quiet){if(!u||!c||!db)return false;if(!quiet)lmsg('Connecting your BloxZ account…',1);$('lu').value=u;
+ try{const cur=await getUser(nk(u));if(cur&&cur.hash===c){if(await banned(nk(u)))return false;enter(cur,c);return true}if(!quiet)lmsg('That BloxZ sign-in has expired. Log in to BloxZ again, then try once more.');return false}catch(e){if(!quiet)lmsg(e.message||String(e));return false}}
+const EMB=window.BLXZ_EMBED||null;
+async function restore(){if(EMB){document.body.classList.add('embed');if(EMB.u&&EMB.cred){if(await signInWith(EMB.u,EMB.cred))return}else lmsg('Create a BloxZ account (not a guest) to use BLXZ-Connect.');return}
+ const u=ls('bloxz-user'),c=ls('bloxz-cred');if(u&&c)await signInWith(u,c,true)}
+/* "Connect with BloxZ": use the BloxZ account you are logged into */
+const SITE_ORIGIN=new URL(SITE).origin,SITE_ORIGINS=[SITE_ORIGIN,'https://bloxz.pixlect-studios.com'];
+$('lbz').onclick=async()=>{const u=ls('bloxz-user'),c=ls('bloxz-cred');if(u&&c&&await signInWith(u,c))return;
+ const w=window.open(SITE+'?connect=1','bloxzConnect','width=520,height=720');if(!w){lmsg('Allow pop-ups for this site so BloxZ can connect your account.');return}lmsg('Log in to BloxZ in the window that opened (if asked), then tap Allow. You will be signed in here automatically.',1)};
+addEventListener('message',e=>{const d=e.data;if(!d||d.blxz!=='auth')return;if(SITE_ORIGINS.indexOf(e.origin)<0&&e.origin!==location.origin)return;if(!ME){$('lr').checked=true;signInWith(String(d.u||''),String(d.cred||''))}});
+$('lgo').onclick=()=>signIn(false);
+$('lnew').onclick=()=>{const c=$('lnew').dataset.c==='1';$('lnew').dataset.c=c?'':'1';$('lgo').textContent=c?'Sign in':'Create account';$('lnew').textContent=c?'Create one':'I already have one';$('lgo').onclick=()=>signIn(!c);document.querySelector('#login h2').textContent=c?'Welcome back!':'Create your BloxZ account'};
+$('lp').onkeydown=$('lu').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
+
+/* ---------- app ---------- */
+let cur={type:'ch',id:'general'},off=null,FR={},ONC={},ONG={},seen={},unread={},lastSent=0,mutedUntil=0;
+const dmKey=k=>[ME.k,k].sort().join('~');
+function start(){
+ $('meAv').outerHTML=avHTML(ME.n,'on').replace('class="av"','class="av" id="meAv"');$('meNm').textContent=ME.n;$('meRl').textContent=ME.r!=='player'?ME.r.toUpperCase():'Online';
+ try{seen=JSON.parse(ls('blxz-seen:'+ME.k)||'{}')}catch(e){seen={}}
+ // presence in Connect
+ const me=db.ref('connect/on/'+ME.k);const beat=()=>me.set({n:ME.n,r:ME.r,ts:FB.database.ServerValue.TIMESTAMP});beat();setInterval(beat,25000);try{me.onDisconnect().remove()}catch(e){}
+ db.ref('connect/on').on('value',s=>{ONC=s.val()||{};drawMembers();drawSide()});
+ db.ref('online').on('value',s=>{ONG=s.val()||{};drawMembers();drawSide()});
+ db.ref('friends/'+ME.k).on('value',s=>{FR=s.val()||{};drawSide();watchDMs()});
+ db.ref('mutes/'+ME.k).on('value',s=>{const v=s.val();mutedUntil=v&&v.until?Number(v.until):0});
+ // unread counters for channels
+ CHANNELS.forEach(c=>db.ref('connect/ch/'+c.id).limitToLast(1).on('child_added',s=>{const m=s.val();if(!m)return;if(!(cur.type==='ch'&&cur.id===c.id)&&m.ts>(seen['ch:'+c.id]||0)&&m.k!==ME.k){unread['ch:'+c.id]=(unread['ch:'+c.id]||0)+1;drawSide()}}));
+ const h=location.hash.match(/^#dm-(.+)$/);open(h?{type:'dm',id:h[1]}:{type:'ch',id:'general'});
+ drawSide();drawMembers();setInterval(()=>{drawMembers()},15000)}
+let dmWatch={};
+function watchDMs(){Object.keys(FR).forEach(k=>{if(dmWatch[k])return;dmWatch[k]=1;db.ref('connect/dm/'+dmKey(k)).limitToLast(1).on('child_added',s=>{const m=s.val();if(!m)return;if(!(cur.type==='dm'&&cur.id===k)&&m.ts>(seen['dm:'+k]||0)&&m.k!==ME.k){unread['dm:'+k]=(unread['dm:'+k]||0)+1;drawSide();toast('💬 '+m.n+': '+String(m.t||'invited you to play').slice(0,60))}})})}
+const isOn=k=>{const o=ONC[k];return o&&nowS()-(o.ts||0)<90000};
+const inGame=k=>{const o=ONG[k];return o&&nowS()-(o.hb||o.ts||nowS())<120000?o:null};
+function status(k){if(isOn(k))return 'on';if(inGame(k))return 'game';return ''}
+function nameOf(k){return (FR[k]&&FR[k].n)||(ONC[k]&&ONC[k].n)||(ONG[k]&&(ONG[k].n||ONG[k].name))||k}
+function drawSide(){if(!ME)return;let h='<div class="cat">Text channels</div>';
+ CHANNELS.forEach(c=>{const u=unread['ch:'+c.id];h+=`<div class="ch ${cur.type==='ch'&&cur.id===c.id?'on':''}" data-ch="${c.id}"><span class="h">#</span>${c.name}${u?`<span class="unr">${u}</span>`:''}</div>`});
+ h+=`<div class="cat" style="cursor:pointer" id="gTog">${gameOpen?'▾':'▸'} In-game chats · shared with BloxZ</div>`;
+ const gl=gameOpen?GCH:GCH.filter(g=>g[0]==='lobby'||(cur.type==='game'&&cur.id===g[0]));
+ gl.forEach(g=>{h+=`<div class="ch ${cur.type==='game'&&cur.id===g[0]?'on':''}" data-gc="${g[0]}"><span class="h" style="font-size:16px">${g[2]}</span>${esc(g[1].toLowerCase().replace(/ · /g,'-').replace(/[^a-z0-9: -]/g,'').replace(/[ :]+/g,'-'))}</div>`});
+ const fk=Object.keys(FR).sort((a,b)=>(status(b)?1:0)-(status(a)?1:0)||nameOf(a).localeCompare(nameOf(b)));
+ h+='<div class="cat">Direct messages · friends</div>';
+ h+=fk.length?fk.map(k=>{const u=unread['dm:'+k];return `<div class="ch ${cur.type==='dm'&&cur.id===k?'on':''}" data-dm="${esc(k)}">${avHTML(nameOf(k),status(k)).replace('class="av"','class="av" style="width:28px;height:28px;font-size:12px;background:'+colOf(nameOf(k))+'"')}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nameOf(k))}</span>${u?`<span class="unr">${u}</span>`:''}</div>`}).join(''):'<div class="ch" style="cursor:default;font-size:13px">Add friends in BloxZ to DM them here.</div>';
+ $('chList').innerHTML=h;
+ $('chList').querySelectorAll('[data-ch]').forEach(e=>e.onclick=()=>open({type:'ch',id:e.dataset.ch}));
+ $('chList').querySelectorAll('[data-gc]').forEach(e=>e.onclick=()=>open({type:'game',id:e.dataset.gc}));
+ const gt=$('gTog');if(gt)gt.onclick=()=>{gameOpen=!gameOpen;drawSide()};
+ $('chList').querySelectorAll('[data-dm]').forEach(e=>e.onclick=()=>open({type:'dm',id:e.dataset.dm}))}
+function drawMembers(){if(!ME)return;const all={};
+ Object.keys(ONC).forEach(k=>{if(isOn(k))all[k]={n:ONC[k].n,r:ONC[k].r||'player',s:'on'}});
+ Object.keys(ONG).forEach(k=>{const g=inGame(k);if(g&&!all[k])all[k]={n:g.n||g.name||k,r:g.role||'player',s:'game',g:g.g}});
+ Object.keys(FR).forEach(k=>{if(!all[k])all[k]={n:nameOf(k),r:'player',s:'',fr:1}});
+ const L=Object.entries(all).sort((a,b)=>(RK[b[1].r]||0)-(RK[a[1].r]||0)||a[1].n.localeCompare(b[1].n));
+ const on=L.filter(x=>x[1].s),offL=L.filter(x=>!x[1].s);
+ const row=([k,o])=>{const gname=o.s==='game'?(gInfo(roomGame(o.g))||{}).name:'';return `<div class="mb ${o.s?'':'off'}" data-u="${esc(k)}">${avHTML(o.n,o.s)}<div class="nm"><b style="color:${RC[o.r]||'inherit'}">${esc(o.n)}</b><small>${o.s==='on'?'In BLXZ-Connect':o.s==='game'?'🎮 Playing '+esc(gname||'BloxZ'):'Offline'}</small></div></div>`};
+ $('mem').innerHTML=`<div class="cat">Online — ${on.length}</div>`+on.map(row).join('')+(offL.length?`<div class="cat">Friends offline — ${offL.length}</div>`+offL.map(row).join(''):'');
+ $('mem').querySelectorAll('[data-u]').forEach(e=>e.onclick=ev=>profile(e.dataset.u,all[e.dataset.u],ev))}
+function roomGame(rk){if(!rk)return null;const ids=GAMES.map(g=>g[0]).sort((a,b)=>b.length-a.length);return ids.find(id=>rk===id||rk.indexOf(id+'-')===0||rk.indexOf(id+'_')===0||rk.indexOf(id)>=0)||null}
+function profile(k,o,ev){const p=$('prof');const g=o&&o.s==='game'?gInfo(roomGame(o.g)):null;
+ p.innerHTML=`<div class="bn" style="background:${colOf(o.n)}"></div>${avHTML(o.n).replace('class="av"','class="av pa"')}<div class="pb"><h3 style="color:${RC[o.r]||'#fff'}">${esc(o.n)}</h3><p>${o.r!=='player'?'<span class="role" style="background:'+RC[o.r]+'">'+o.r.toUpperCase()+'</span> ':''}${o.s==='on'?'Online in BLXZ-Connect':g?'🎮 Playing '+esc(g.name):o.s==='game'?'Playing BloxZ':'Offline'}</p>
+ ${k!==ME.k&&FR[k]?`<button class="btn" id="pDm">💬 Message</button>`:''}${g?`<a class="btn" style="display:block;text-align:center;margin-top:8px;background:var(--grn);text-decoration:none" target="_blank" rel="noopener" href="${playURL(g.id,'',o.n)}">▶ Join their game</a>`:''}${k!==ME.k&&!FR[k]?'<p style="margin:0">Add them as a friend in BloxZ to send DMs.</p>':''}</div>`;
+ p.classList.remove('hide');const r=ev.currentTarget.getBoundingClientRect();p.style.top=Math.min(innerHeight-300,r.top)+'px';p.style.left=Math.max(8,r.left-290)+'px';
+ const jg=p.querySelector('a.btn[href]');if(jg&&EMB&&g)jg.onclick=ev=>{ev.preventDefault();p.classList.add('hide');parent.postMessage({blxz:'play',g:g.id,code:'',from:o.n},'*')};
+ const d=$('pDm');if(d)d.onclick=()=>{p.classList.add('hide');open({type:'dm',id:k})}}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#prof')&&!e.target.closest('[data-u]')&&!e.target.closest('.m .top b'))$('prof').classList.add('hide')});
+
+/* ---------- messages ---------- */
+function path(c){return c.type==='ch'?'connect/ch/'+c.id:c.type==='game'?'chat':'connect/dm/'+dmKey(c.id)}
+function open(c){if(off){off();off=null}cur=c;document.body.classList.remove('nav');
+ const key=c.type+':'+c.id;unread[key]=0;
+ if(c.type==='ch'){const ch=CHANNELS.find(x=>x.id===c.id)||CHANNELS[0];$('chTitle').textContent='# '+ch.name;$('chTopic').textContent=ch.topic;$('inp').placeholder='Message #'+ch.name+'   (type /play to invite people)'}
+ else if(c.type==='game'){const g=GCH.find(x=>x[0]===c.id)||GCH[0];$('chTitle').textContent=g[2]+' '+g[1]+' chat';$('chTopic').textContent='Shared with everyone playing '+(c.id==='lobby'?'BloxZ (menu)':g[1])+' right now · max 160 letters';$('inp').placeholder='Message players in '+g[1]}
+ else{$('chTitle').textContent='@ '+nameOf(c.id);$('chTopic').textContent='Direct message';$('inp').placeholder='Message @'+nameOf(c.id)}
+ const box=$('msgs');box.innerHTML=c.type==='game'?`<div class="welcome"><div class="big">${(GCH.find(x=>x[0]===c.id)||GCH[0])[2]}</div><h1>${esc((GCH.find(x=>x[0]===c.id)||GCH[0])[1])} chat</h1><p>This is the real in-game chat. Players inside BloxZ see what you write here, and you see what they write in the game.</p></div>`:c.type==='ch'?`<div class="welcome"><div class="big">#</div><h1>Welcome to #${esc((CHANNELS.find(x=>x.id===c.id)||{}).name)}!</h1><p>${esc((CHANNELS.find(x=>x.id===c.id)||{}).topic)}</p></div>`:`<div class="welcome">${avHTML(nameOf(c.id)).replace('class="av"','class="av" style="width:64px;height:64px;font-size:28px;margin-bottom:8px;background:'+colOf(nameOf(c.id))+'"')}<h1>${esc(nameOf(c.id))}</h1><p>This is the start of your direct messages with ${esc(nameOf(c.id))}.</p></div>`;
+ let last=null;
+ const q=c.type==='game'?db.ref('chat').orderByChild('ch').equalTo(c.id).limitToLast(60):db.ref(path(c)).limitToLast(80);
+ const add=s=>{let m=s.val();if(!m)return;if(c.type==='game'){if(m.ch!==c.id)return;m={k:nk(m.name||''),n:m.name||'?',r:m.role||'player',t:m.text||'',ts:m.ts||0,play:m.play,src:m.src}}m.id=s.key;const el=msgEl(m,last);box.appendChild(el);last=m;const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<200;if(atBottom||m.k===ME.k)box.scrollTop=box.scrollHeight;
+  if(m.ts>(seen[key]||0)){seen[key]=m.ts;ls('blxz-seen:'+ME.k,JSON.stringify(seen))}};
+ const rem=s=>{const e=box.querySelector('[data-id="'+s.key+'"]');if(e)e.remove()};
+ q.on('child_added',add,err);q.on('child_removed',rem);off=()=>{q.off('child_added',add);q.off('child_removed',rem)};
+ drawSide();setTimeout(()=>box.scrollTop=box.scrollHeight,300);$('inp').focus()}
+function err(e){toast('⚠️ '+(e&&e.message||e));$('msgs').insertAdjacentHTML('beforeend',`<div class="sysm">Could not load messages: ${esc(e&&e.message||e)}. The Firebase rules need a "Connect" section (see the BloxZ /rules command).</div>`)}
+const tm=ts=>{const d=new Date((ts||nowS())-soff),n=new Date();const t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return d.toDateString()===n.toDateString()?'Today at '+t:d.toLocaleDateString()+' '+t};
+function linkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')}
+function playURL(g,code,from){return SITE+'?play='+encodeURIComponent(g)+(code?'&code='+encodeURIComponent(code):'')+(from?'&from='+encodeURIComponent(from):'')}
+function msgEl(m,prev){const d=document.createElement('div');d.dataset.id=m.id;
+ if(m.sys){d.className='sysm';d.textContent=m.t;return d}
+ const grouped=prev&&!prev.sys&&prev.k===m.k&&m.ts-prev.ts<5*60000&&!m.play&&!prev.play;
+ d.className='m'+(grouped?'':' first');
+ let card='';if(m.play){const g=gInfo(m.play.g);if(g){card=`<div class="play" style="border-left-color:${g.col}"><div class="gi" style="background:${g.col}">${g.ic}</div><div class="gt"><small>🎮 ${esc(m.n)} is inviting you to play</small><b>${esc(g.name)}</b><span>${m.play.code?'Room code: <b style="display:inline;color:#fff;font-size:13px">'+esc(m.play.code)+'</b> · ':''}${esc(g.genre)} · BloxZ</span></div><a class="join" target="_blank" rel="noopener" href="${playURL(g.id,m.play.code,m.n)}">▶ Join</a></div>`}}
+ const canDel=cur.type!=='game'&&(m.k===ME.k||(RK[ME.r]||0)>=2);
+ d.innerHTML=(grouped?`<div class="gutter">${new Date(m.ts-soff).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</div>`:avHTML(m.n).replace('class="av"','class="av" style="width:40px;height:40px;background:'+colOf(m.n)+'"'))+
+  `<div class="bd">${grouped?'':`<div class="top"><b style="color:${RC[m.r]||'#fff'}" data-k="${esc(m.k)}">${esc(m.n)}</b>${m.r&&m.r!=='player'?`<span class="role" style="background:${RC[m.r]}">${m.r.toUpperCase()}</span>`:''}${cur.type==='game'?`<span class="role" style="background:${m.src==='connect'?'#5865f2':'#23a55a'}">${m.src==='connect'?'CONNECT':'IN GAME'}</span>`:''}<time>${tm(m.ts)}</time></div>`}${m.t?`<div class="tx">${linkify(m.t)}</div>`:''}${card}</div>${canDel?'<button class="del" title="Delete">🗑</button>':''}`;
+ const b=d.querySelector('.top b');if(b)b.onclick=ev=>profile(m.k,{n:m.n,r:m.r||'player',s:status(m.k),g:(inGame(m.k)||{}).g},ev);
+ const j=d.querySelector('a.join');if(j&&EMB)j.onclick=ev=>{ev.preventDefault();parent.postMessage({blxz:'play',g:m.play.g,code:m.play.code||'',from:m.n},'*')};
+ const x=d.querySelector('.del');if(x)x.onclick=()=>{db.ref(path(cur)+'/'+m.id).remove().catch(e=>toast('Could not delete: '+e.message))};
+ return d}
+function sysLocal(t){$('msgs').insertAdjacentHTML('beforeend',`<div class="sysm">${esc(t)}</div>`);$('msgs').scrollTop=$('msgs').scrollHeight}
+async function send(){const t=$('inp').value.trim();if(!t)return;hideSug();
+ if(mutedUntil>nowS()){sysLocal('You are muted until '+new Date(mutedUntil-soff).toLocaleTimeString()+'.');return}
+ if(Date.now()-lastSent<800)return;lastSent=Date.now();
+ let msg={k:ME.k,n:ME.n,r:ME.r,ts:FB.database.ServerValue.TIMESTAMP};
+ if(t[0]==='/'){const [c0,...rest]=t.slice(1).split(/\s+/),c=c0.toLowerCase();
+  if(c==='help'){sysLocal('Commands: /play <game> [room code] [message] · invite people to a BloxZ game.   /play · pick a game from the list.   /clear · clear this screen.');$('inp').value='';return}
+  if(c==='clear'){$('msgs').innerHTML='';$('inp').value='';return}
+  if(c==='play'){if(!rest.length){showGamePicker();return}
+   const q=rest[0].toLowerCase();const g=GAMES.find(x=>x[0]===q)||GAMES.find(x=>x[1].toLowerCase().replace(/[^a-z0-9]/g,'').startsWith(q.replace(/[^a-z0-9]/g,'')))||GAMES.find(x=>x[1].toLowerCase().includes(q));
+   if(!g){sysLocal('No BloxZ game called "'+rest[0]+'". Type /play to see the list.');return}
+   let code='',more=rest.slice(1);if(g[0]==='atp'&&more[0]&&/^[A-Z0-9]{4,6}$/i.test(more[0])){code=more.shift().toUpperCase()}
+   msg.play={g:g[0]};if(code)msg.play.code=code;msg.t=more.join(' ').slice(0,200)}
+  else{sysLocal('Unknown command. Try /help');return}}
+ else msg.t=t.slice(0,300);
+ $('inp').value='';
+ if(cur.type==='game'){let text=msg.t||'';if(msg.play){const g=gInfo(msg.play.g);text=('🎮 Join me in '+g.name+(msg.play.code?' (room '+msg.play.code+')':'')+'! '+text).trim()}
+  const gm={ch:cur.id,name:ME.n,role:ME.r,v:0,text:text.slice(0,160),src:'connect',ts:FB.database.ServerValue.TIMESTAMP};if(msg.play)gm.play=msg.play;
+  try{await db.ref('chat').push(gm)}catch(e){sysLocal('Could not send: '+(e.message||e))}return}
+ try{await db.ref(path(cur)).push(msg)}catch(e){sysLocal('Could not send: '+(e.message||e)+'. The Firebase rules need a "Connect" section.')}}
+$('sendBtn').onclick=send;
+$('inp').addEventListener('keydown',e=>{const s=$('sug');if(!s.classList.contains('hide')){const its=[...s.querySelectorAll('.it')];let i=its.findIndex(x=>x.classList.contains('on'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();i=(i+(e.key==='ArrowDown'?1:-1)+its.length)%its.length;its.forEach(x=>x.classList.remove('on'));its[i]&&its[i].classList.add('on');its[i]&&its[i].scrollIntoView({block:'nearest'});return}
+  if((e.key==='Enter'||e.key==='Tab')&&i>=0){e.preventDefault();its[i].click();return}
+  if(e.key==='Escape'){hideSug();return}}
+ if(e.key==='Enter'){e.preventDefault();send()}});
+$('inp').addEventListener('input',()=>{const v=$('inp').value;const m=v.match(/^\/play\s+(\S*)$/i);if(m)showGamePicker(m[1]);else if(/^\/\w*$/.test(v))showCmds(v.slice(1));else hideSug()});
+function hideSug(){$('sug').classList.add('hide')}
+function showCmds(q){const C=[['play','🎮','Invite people to a BloxZ game'],['help','❓','Show all commands'],['clear','🧹','Clear this screen']].filter(c=>c[0].startsWith(q.toLowerCase()));
+ if(!C.length){hideSug();return}$('sug').innerHTML='<div class="hd2">Commands</div>'+C.map((c,i)=>`<div class="it ${i?'':'on'}" data-c="${c[0]}"><i>${c[1]}</i><b>/${c[0]}</b><small>${c[2]}</small></div>`).join('');$('sug').classList.remove('hide');
+ $('sug').querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{$('inp').value='/'+e.dataset.c+' ';$('inp').focus();$('inp').dispatchEvent(new Event('input'))})}
+function showGamePicker(q=''){q=q.toLowerCase();const L=GAMES.filter(g=>!q||g[0].includes(q)||g[1].toLowerCase().includes(q));
+ if(!L.length){hideSug();return}$('sug').innerHTML='<div class="hd2">Pick a game to invite people to</div>'+L.map((g,i)=>{const x=gInfo(g[0]);return `<div class="it ${i?'':'on'}" data-g="${g[0]}"><i>${x.ic}</i><b>${esc(g[1])}</b><small>${esc(g[2])}</small></div>`}).join('');$('sug').classList.remove('hide');
+ $('sug').querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>{$('inp').value='/play '+e.dataset.g+(e.dataset.g==='atp'?' ':' ');hideSug();$('inp').focus();if(e.dataset.g!=='atp')send();else sysLocal('Add your ATP room code after "atp" (for example /play atp ABCD), then press Enter.')})}
+$('plusBtn').onclick=()=>{$('inp').value='/play ';$('inp').focus();showGamePicker('')};
+if(EMB){$('outBtn').textContent='✕';$('outBtn').title='Back to BloxZ'}
+$('outBtn').onclick=()=>{if(EMB){parent.postMessage({blxz:'close'},'*');return}try{db.ref('connect/on/'+ME.k).remove()}catch(e){}ls('bloxz-cred',null);location.hash='';location.reload()};
+$('menuBtn').onclick=()=>document.body.classList.toggle('nav');
+$('memBtn').onclick=()=>$('mem').classList.toggle('open');
+if(EMB)$('openBz').onclick=e=>{e.preventDefault();parent.postMessage({blxz:'close'},'*')};
+restore();
+window.BLXZ={open,send,me:()=>ME};
+})();
+</script>
+</body>
+</html>
