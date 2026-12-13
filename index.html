@@ -98,6 +98,8 @@ button{font-family:inherit}
 #net{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--red);color:#fff;padding:8px 14px;border-radius:8px;font-weight:800;font-size:14px;z-index:40}
 @media (max-width:1000px){#app{grid-template-columns:72px 240px 1fr}#mem{position:fixed;right:0;top:48px;bottom:0;width:260px;z-index:30;box-shadow:-8px 0 24px rgba(0,0,0,.4);display:none}#mem.open{display:block}#memBtn{display:inline-block}}
 @media (max-width:700px){#app{grid-template-columns:1fr}#rail,#side{position:fixed;top:0;bottom:0;z-index:31;display:none}#rail{left:0;width:72px}#side{left:72px;width:250px}body.nav #rail,body.nav #side{display:flex}#menuBtn{display:inline-block}.m{gap:10px;padding:4px 10px}.sysm{padding-left:60px}}
+/* keep the message box on screen */
+#app{grid-template-rows:minmax(0,1fr)}#rail,#side,#main,#mem{min-height:0}#msgs,#chList{flex:1;min-height:0}
 </style>
 </head>
 <body>
