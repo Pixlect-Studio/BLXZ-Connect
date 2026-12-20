@@ -2,6 +2,17 @@
 
 Chat and friends app for BloxZ.
 
+## What's new (revamp · 20 Dec 2026)
+
+- **New look:** BloxZ colours and style, rounded cards, clearer names and badges.
+- **Made for phones:** one screen at a time with bottom tabs (💬 Chats · 🎮 Play · 👥 People · 👤 You), a back button in chats, a full-width message box that grows as you type, big buttons, and menus that slide up from the bottom. Long-press a message for its menu.
+- **Same rules as BloxZ:** verify your account to chat (Verified, a chat code, or staff). The ✔ shows for Verified players and staff. Suspended or muted players can read but can't chat, and they see why and for how long.
+- **Chat features:** reply to a message, reactions (👍 ❤️ 😂 😮 😢 🔥), edit and delete your own messages, pinned messages (mods and up), "is typing…", unread badges, and a search box.
+- **Safety:** ⚑ report a message to staff (it shows up with the other BloxZ reports), and 🚫 block a player to hide their messages.
+- **Play together:** "Friends playing now" with a ▶ Join button that puts you in their game on the same server (for example STEAL A BLOCK server 2). Invite people to any game, including STEAL A BLOCK, 99 Nights, TAG and BLOCK BUILDERS RACE.
+- **Commands:** /play · /join · /online · /top · /block · /unblock · /clear · /help. Mods and up: /mute · /unmute · /clearchat. Owner, developer and admin: /susp name 1d 1h 1m reason · /unsusp.
+- Uses the same BloxZ accounts and database. New database paths: `Connect/pins` and `Connect/typing` (inside the existing `Connect` section).
+
 ## Credits
 
 **Developer:** Pixlect Studio  
