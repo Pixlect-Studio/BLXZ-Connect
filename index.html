@@ -10,6 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%2300b06f%22/%3E%3Cpath%20d%3D%22M15%2021c0-3.3%202.7-6%206-6h18c3.3%200%206%202.7%206%206v12c0%203.3-2.7%206-6%206h-9l-8%207c-1.3%201.1-3.3.2-3.3-1.5V39c-2-.6-3.7-2.6-3.7-5V21z%22%20fill%3D%22%23ffffff%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2227%22%20r%3D%222.1%22%20fill%3D%22%2300b06f%22/%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2227%22%20r%3D%222.1%22%20fill%3D%22%2300b06f%22/%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%2227%22%20r%3D%222.1%22%20fill%3D%22%2300b06f%22/%3E%3C/svg%3E">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 :root{--bg:#14161b;--bg2:#1a1d23;--card:#1d2026;--card2:#252932;--line:#2f3340;--tx:#e9ebef;--mut:#9aa1ae;--acc:#00b06f;--acc2:#00c97f;--blue:#3a86ff;--red:#ef4444;--yel:#ffb300;--r:14px;
  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--font:Gotham,"Source Sans Pro",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -169,7 +170,7 @@ body.embed .cpyS{display:none}
   republish, modify for distribution, sell, remove this notice, or reupload it under another name without written permission from Pixlect Studio.
   Uses the same BloxZ accounts and Firebase database as BloxZ:
    connect/ch/<channel>, connect/dm/<a~b>, connect/pins/<chat>, connect/typing/<chat>, connect/on (presence),
-   chat (in-game chats shared with BloxZ), users, roles, friends, online, bans, mutes, susp, verified, chatOK, reports, lb.
+   chat (in-game chats shared with BloxZ), users, ranks + staffDev (rank codes), friends, online, bans, mutes, susp, verified, chatOK, reports, lb.
 -->
 <div id="login">
  <div class="box">
@@ -232,6 +233,55 @@ body.embed .cpyS{display:none}
 <div id="toast" class="hide" role="status"></div>
 <div id="net" class="hide">📡 Can't reach the BloxZ servers. Reconnecting…</div>
 
+<script>/* inlined from games/filter.js */
+/* ===== BloxZ chat filter (shared by BloxZ and BLXZ-Connect) =====
+   Hides swear words and personal information in chat:
+   - swear words and slurs become ****, including l33t spellings (sh1t), stretched letters (fuuuck)
+     and spaced-out letters (f u c k)
+   - phone numbers, email addresses and street addresses become [hidden]
+   bzFilter(text)       -> the cleaned text
+   bzFilter.check(text) -> {t: cleaned text, bad: swear word found, pii: personal info found} */
+(function(G){
+ if(G.bzFilter)return;
+ /* matched anywhere inside a word, so "bullshit" and "fuckface" are caught too */
+ const STRONG=['fuck','fuk','fck','fvck','shit','bitch','cunt','nigg','fagg','faggot','motherf','whore','slut','wank','dickhead','asshole','arsehole','bastard','penis','vagina','dildo','porn','nude','boob','horny','rape','retard','pussy','twat','cock','jizz','cum','milf','hentai'];
+ /* only matched as a whole word, because they are part of normal words ("class", "scrape", "Dickens") */
+ const WHOLE=['ass','arse','dick','fag','hoe','hoes','sex','sexy','kys','stfu','wtf','tit','tits','piss','prick','crap','damn','bollock','bollocks','nigga','nigger','spic','chink','dyke','tranny','kill yourself'];
+ const SAFE=['class','pass','glass','grass','mass','bass','sassy','assist','assassin','assume','asset','scunthorpe','cocktail','peacock','hancock','cockpit','shitake','document','cucumber','circumstance','accumulate','scum','title','titan','titanic','competition','petition','constitution','raper','grape','drape','therapist','skyscraper','scrape','manslaughter','analysis','button','butter','pussycat','dickens','hello','shell','shellfish','cumulative'];
+ const LEET={'0':'o','1':'i','!':'i','|':'i','3':'e','4':'a','@':'a','5':'s','$':'s','7':'t','+':'t','8':'b','9':'g','€':'e','£':'l'};
+ const norm=w=>{let s='';for(const ch of String(w).toLowerCase())s+=LEET[ch]||ch;return s.replace(/[^a-z]/g,'')};
+ const squash=s=>s.replace(/(.)\1+/g,'$1');            // fuuuck -> fuck, boooobs -> bobs
+ const STRONG_SQ=STRONG.map(squash),WHOLE_N=WHOLE.map(w=>w.replace(/\s/g,'')),WHOLE_SQ=WHOLE_N.map(squash);
+ function badWord(raw){const n=norm(raw);if(!n)return false;if(SAFE.includes(n))return false;const q=squash(n);
+  if(WHOLE_N.includes(n)||WHOLE_SQ.includes(q))return true;
+  for(let i=0;i<STRONG.length;i++){if(n.includes(STRONG[i])||q.includes(STRONG_SQ[i]))return true}
+  return false}
+ const stars=s=>s.replace(/[^\s]/g,'*');
+ /* personal info */
+ const EMAIL=/[A-Za-z0-9._%+-]+\s*(?:@|\(at\)|\[at\])\s*[A-Za-z0-9-]+\s*(?:\.|\(dot\)|\[dot\])\s*[A-Za-z]{2,}(?:\.[A-Za-z]{2,})?/g;
+ const OKMAIL=['dxb.gamer.2014@gmail.com']; // the official BloxZ email is always allowed
+ const PHONE=/(?:\+|00)?\d[\d\s().\-]{5,}\d/g;
+ const STREET='street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct|close|crescent|place|pl|villa|building|bldg|tower|apartment|apt|flat|block|house|floor';
+ const ADDR=new RegExp('\\b(?:no\\.?\\s*)?\\d{1,5}[a-z]?\\s*,?\\s+(?:[a-z]+\\s+){0,3}(?:'+STREET+')\\b\\.?','gi');
+ const ADDR2=new RegExp('\\b(?:'+STREET+')\\s*(?:no\\.?|number|#)?\\s*\\d{1,5}\\b','gi');
+ const LIVE=/\b(?:i\s+live|my\s+(?:house|home|address)\s+is|come\s+to\s+my\s+house\s+at)\s+(?:at|on|in)?\s*[^.!?\n]{2,40}/gi;
+ function check(text){let t=String(text==null?'':text),bad=false,pii=false;if(!t)return{t,bad,pii};
+  t=t.replace(EMAIL,m=>{if(OKMAIL.includes(m.toLowerCase().replace(/\s/g,'')))return m;pii=true;return '[hidden]'});
+  t=t.replace(PHONE,m=>{if((m.match(/\d/g)||[]).length<7)return m;pii=true;return '[hidden]'});
+  t=t.replace(ADDR,()=>{pii=true;return '[hidden]'}).replace(ADDR2,()=>{pii=true;return '[hidden]'});
+  t=t.replace(LIVE,m=>{if(!/\d/.test(m))return m;pii=true;return '[hidden]'});
+  /* spaced out letters: "f u c k", "s.h.i.t" */
+  t=t.replace(/(?:\b[A-Za-z0-9@$!][\s.\-_*]){2,}[A-Za-z0-9@$!]\b/g,m=>{if(badWord(m.replace(/[\s.\-_*]/g,''))){bad=true;return stars(m)}return m});
+  /* whole phrases */
+  t=t.replace(/\bkill\s+(?:your\s*self|urself|yourself)\b/gi,m=>{bad=true;return stars(m)});
+  /* word by word */
+  t=t.replace(/[A-Za-z0-9@$!|€£+]+(?:['’][A-Za-z]+)?/g,w=>{if(!/[A-Za-z]/.test(w))return w;if(badWord(w)){bad=true;return stars(w)}return w});
+  return{t,bad,pii}}
+ const F=text=>check(text).t;F.check=check;F.bad=badWord;
+ G.bzFilter=F;
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
 <script>
 (function(){
 'use strict';
@@ -263,7 +313,9 @@ const isPhone=()=>matchMedia('(max-width:760px)').matches;
 
 /* ---------- Firebase (same database and paths as BloxZ) ---------- */
 let FB=null,db=null,raw=null,soff=0,CONN=null;
-try{FB=firebase;FB.initializeApp(FBC);raw=FB.database();db={ref:p=>raw.ref(p[0]==='.'?p:'BloxZ/'+p.replace(/^[a-z]/,c=>c.toUpperCase()))};
+let UID=null;const uidCbs=[];const onUid=f=>{uidCbs.push(f);if(UID)f(UID)};
+try{FB=firebase;FB.initializeApp(FBC);raw=FB.database();db={real:1,ref:p=>raw.ref(p[0]==='.'?p:'BloxZ/'+p.replace(/^[a-z]/,c=>c.toUpperCase()))};
+ try{const A=FB.auth();A.onAuthStateChanged(u=>{const id=u?u.uid:null;if(id&&id!==UID){UID=id;uidCbs.forEach(f=>{try{f(id)}catch(e){}})}});if(!A.currentUser)A.signInAnonymously().catch(e=>console.warn('[Connect] anonymous sign-in failed',e&&e.code||e))}catch(e){console.warn('[Connect] no Firebase auth',e)}
  raw.ref('.info/serverTimeOffset').on('value',s=>soff=s.val()||0);
  raw.ref('.info/connected').on('value',s=>{CONN=!!s.val();netUI()})}catch(e){console.error(e)}
 const nowS=()=>Date.now()+soff;
@@ -293,7 +345,7 @@ async function signIn(create){
  catch(e){lmsg((e.message||String(e)).replace('Firebase: ',''))}finally{$('lgo').disabled=false}}
 let ME=null;
 function enter(p,hash){
- ME={k:nk(p.username),n:p.username,r:RK[p.role]!==undefined?p.role:'player'};
+ ME={k:nk(p.username),n:p.username,r:'player'}; /* ranks only come from a rank code on this device */
  if($('lr').checked){ls('bloxz-user',p.username);ls('bloxz-cred',hash)}
  $('lp').value='';lmsg('');$('login').classList.add('hide');$('app').classList.remove('hide');start()}
 async function signInWith(u,c,quiet){if(!u||!c||!db)return false;if(!quiet)lmsg('Connecting your BloxZ account…',1);$('lu').value=u;
@@ -333,11 +385,11 @@ function start(){
  db.ref('online').on('value',s=>{ONG=s.val()||{};drawAll()});
  db.ref('friends/'+ME.k).on('value',s=>{FR=s.val()||{};drawAll();watchDMs()});
  db.ref('mutes/'+ME.k).on('value',s=>{const v=s.val();mutedUntil=v&&v.until?Number(v.until):0;gate()});
- db.ref('roles/'+ME.k).on('value',s=>{const r=s.val();if(r&&RK[r]!==undefined&&r!==ME.r){ME.r=r;drawMe();gate()}});
+ onUid(uid=>db.ref('staffDev/'+uid).on('value',s=>{const v=s.val(),r=v&&v.k===ME.k&&RK[v.r]!==undefined?v.r:'player';if(r!==ME.r){ME.r=r;drawMe();gate();drawAll();try{drawMePane()}catch(e){}}if(r!=='player')db.ref('ranks/'+ME.k).set(r).catch(()=>{})},()=>{}));
  db.ref('susp/'+ME.k).on('value',s=>{const v=s.val();SUSP=v&&v.until>nowS()?v:null;gate()});
  db.ref('verified').on('value',s=>{VERI=s.val()||{};drawMe();gate();rerender()},()=>{});
  db.ref('chatOK').on('value',s=>{CHOK=s.val()||{};gate()},()=>{});
- db.ref('roles').on('value',s=>{const v=s.val()||{},o={};for(const k in v)if((RK[v[k]]||0)>=1)o[k]=v[k];STAFF=o;Object.keys(o).forEach(k=>{if(SNAME[k]!==undefined)return;SNAME[k]='';db.ref('users/'+k+'/username').once('value').then(u=>{const n=u.val();if(n){SNAME[k]=String(n).slice(0,32);drawAll();if(cur.type==='help'&&cur.id===k)$('chTitle').firstChild&&(document.title=document.title)}}).catch(()=>{})});watchHelp();drawAll();if(cur.type==='help')gate()},()=>{});
+ db.ref('ranks').on('value',s=>{const v=s.val()||{},o={};for(const k in v)if((RK[v[k]]||0)>=1)o[k]=v[k];STAFF=o;Object.keys(o).forEach(k=>{if(SNAME[k]!==undefined)return;SNAME[k]='';db.ref('users/'+k+'/username').once('value').then(u=>{const n=u.val();if(n){SNAME[k]=String(n).slice(0,32);drawAll();if(cur.type==='help'&&cur.id===k)$('chTitle').firstChild&&(document.title=document.title)}}).catch(()=>{})});watchHelp();drawAll();if(cur.type==='help')gate()},()=>{});
  db.ref('connect/helpIdx/'+ME.k).on('value',s=>{HELPIN=s.val()||{};watchHelp();drawAll()},()=>{});
  CHANNELS.forEach(c=>db.ref('connect/ch/'+c.id).limitToLast(1).on('child_added',s=>{const m=s.val();if(!m)return;const key='ch:'+c.id;if(!(cur.type==='ch'&&cur.id===c.id&&viewingChat())&&m.ts>(seen[key]||0)&&m.k!==ME.k){unread[key]=(unread[key]||0)+1;drawAll()}}));
  const h=location.hash.match(/^#dm-(.+)$/);
@@ -422,10 +474,15 @@ function drawPlay(){if(!ME)return;
 function drawMePane(){if(!ME)return;const t=hasTick(ME.k);
  $('meList').innerHTML=`<div class="card fp">${avHTML(ME.n,'on',52)}<div class="nm"><b style="font-size:18px;color:${RC[ME.r]||'#fff'}">${esc(ME.n)}${t?'<span class="tick">✔</span>':''}</b><small>${ME.r!=='player'?ME.r.toUpperCase()+' · ':''}${t?'Verified':canChat()?'Can chat · not verified':'Not verified yet'}</small></div></div>
  <div class="card">${verifyHTML()}</div>
+ <div class="card"><b>🔑 Staff rank code</b><div style="color:var(--mut);font-size:13px;margin:4px 0 8px">${ME.r!=='player'?'Your '+ME.r+' rank is on for this device.':'Staff: type your rank code to get your rank on this device. Ranks only come from codes.'}</div><div style="display:flex;gap:8px"><input id="rkIn" type="password" maxlength="40" autocomplete="off" placeholder="Rank code" style="flex:1;min-width:0;background:var(--bg);color:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px"><button class="btn sm" id="rkGo">Unlock</button></div><div id="rkMsg" style="font-size:13px;margin-top:6px;min-height:16px"></div></div>
  <div class="sec">Commands</div><div class="card" style="font-size:14px;line-height:1.7">${cmdList().map(c=>`<div><b>/${c[0]}</b> <span style="color:var(--mut)">${esc(c[2])}</span></div>`).join('')}</div>
  <div style="padding:6px 12px 20px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn gray sm" href="${SITE}" target="_blank" rel="noopener" style="text-decoration:none">🎮 Open BloxZ</a><button class="btn gray sm" id="mOut">${EMB?'✕ Back to BloxZ':'⏏ Sign out'}</button></div>
  <div class="cpy" style="padding-bottom:20px">© Pixlect Studios · BLXZ-Connect is copyright protected. All rights reserved.</div>`;
- $('mOut').onclick=signOut;bindVerify($('meList'))}
+ $('mOut').onclick=signOut;bindVerify($('meList'));const rg=$('rkGo');if(rg)rg.onclick=()=>claimRank($('rkIn').value.trim())}
+async function claimRank(code){const m=$('rkMsg'),say=(t,ok)=>{m.textContent=t;m.style.color=ok?'#4ade80':'#ff8a80'};if(!/^[A-Za-z0-9_\-]{4,40}$/.test(code))return say('Rank codes are 4-40 letters, numbers, - or _.');
+ if(!UID)return say('Still signing in… try again in a moment.');say('Checking…',1);
+ for(const r of ['owner','developer','admin','mod','helper']){try{await db.ref('').update({['RankClaim/'+UID]:code,['StaffDev/'+UID]:{r,k:ME.k,n:ME.n,ts:Date.now()}});try{await db.ref('rankClaim/'+UID).remove()}catch(e){}ME.r=r;db.ref('ranks/'+ME.k).set(r).catch(()=>{});drawMe();gate();drawAll();drawMePane();toast('⭐ You are '+r+' on this device');return}catch(e){if(!/permission|denied/i.test(String(e&&(e.code||e.message)||e))){say('Could not check: '+(e.message||e));return}}}
+ try{await db.ref('rankClaim/'+UID).remove()}catch(e){}say('That code is not a rank code.')}
 function verifyHTML(){const t=hasTick(ME.k);
  if(t)return '<b>✔ You are Verified.</b><div style="color:var(--mut);font-size:13px;margin-top:4px">The ✔ shows next to your name everywhere.</div>';
  return `<b>${canChat()?'Get the ✔ Verified badge':'Verify your account to chat'}</b><div style="color:var(--mut);font-size:13px;margin:4px 0 8px">Email <b style="color:#fff">${EMAIL}</b> with your BloxZ username, why, and your age. You'll get a code to enter in BloxZ › 🔑 CODE.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-copy>📋 Copy email</button><a class="btn gray sm" style="text-decoration:none" href="mailto:${EMAIL}?subject=${encodeURIComponent(canChat()?'BloxZ Verified badge':'BloxZ chat verification')}&body=${encodeURIComponent('Your username : '+ME.n+'\nWhy? \nAge : ')}">✉️ Email</a></div>`}
@@ -496,7 +553,7 @@ const tm=ts=>{const d=new Date((ts||nowS())-soff),n=new Date();const t=d.toLocal
 function linkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')}
 function playURL(g,code,from,rk){return SITE+'?play='+encodeURIComponent(g)+(code?'&code='+encodeURIComponent(code):'')+(from?'&from='+encodeURIComponent(from):'')+(rk?'&room='+encodeURIComponent(rk):'')}
 function sysLocal(t){$('msgs').insertAdjacentHTML('beforeend',`<div class="sysm">${esc(t)}</div>`);$('msgs').scrollTop=$('msgs').scrollHeight}
-function msgEl(m,prev){const d=document.createElement('div');d.dataset.id=m.id;
+function msgEl(m,prev){const d=document.createElement('div');d.dataset.id=m.id;if(m.t)m=Object.assign({},m,{t:bzFilter(m.t)});
  if(BLK.includes(m.k)&&m.k!==ME.k){d.className='sysm';d.textContent='🚫 Message from a blocked player';return d}
  const grouped=prev&&prev.k===m.k&&m.ts-prev.ts<5*60000&&!m.play&&!prev.play&&!m.reply&&!BLK.includes(prev.k);
  d.className='m'+(grouped?'':' first');
@@ -570,15 +627,16 @@ async function send(){const raw=$('inp').value,t=raw.trim();if(!t)return;hideSug
  else if(suspended()||mutedUntil>nowS()||!canChat()){gate(true);return}
  if(Date.now()-lastSent<(cur.type==='help'&&!staff()?2500:800)){toast('Slow down a little 🙂');return}lastSent=Date.now();
  $('inp').value='';autosize();clearTyping();
- if(cur.type==='game'){const gm={ch:cur.id,name:ME.n,role:ME.r,v:0,vb:hasTick(ME.k)?1:0,text:t.slice(0,160),src:'connect',ts:TS()};try{await db.ref('chat').push(gm)}catch(e){sysLocal('Could not send: '+(e.message||e))}return}
- const msg={k:ME.k,n:ME.n,r:ME.r,vb:hasTick(ME.k)?1:0,t:t.slice(0,300),ts:TS()};if(replyTo)msg.reply=replyTo;cancelReply();
+ if(cur.type==='game'){const gm={ch:cur.id,name:ME.n,role:ME.r,v:0,vb:hasTick(ME.k)?1:0,text:bzFilter(t).slice(0,160),src:'connect',ts:TS()};try{await db.ref('chat').push(gm)}catch(e){sysLocal('Could not send: '+(e.message||e))}return}
+ const fc=bzFilter.check(t);if(fc.pii)sysLocal('🛡️ Personal info (phone numbers, emails, addresses) was hidden to keep you safe.');
+ const msg={k:ME.k,n:ME.n,r:ME.r,vb:hasTick(ME.k)?1:0,t:fc.t.slice(0,300),ts:TS()};if(replyTo)msg.reply=replyTo;cancelReply();
  try{await db.ref(path(cur)).push(msg);if(cur.type==='help'){const o=cur.id,tx=t.slice(0,80);db.ref('connect/helpIdx/'+o+'/'+ME.k).set({n:ME.n,r:ME.r,t:tx,ts:TS()}).catch(()=>{});db.ref('connect/helpIdx/'+ME.k+'/'+o).update({n:helpName(o),ts:TS()}).catch(()=>{})}}catch(e){sysLocal('Could not send: '+(e.message||e)+'. The Firebase rules may need updating (BloxZ /RTDBrules).')}}
 async function sendPlay(g,code,text){if(suspended()||mutedUntil>nowS()||!canChat()){gate(true);return}
  const play={g:g[0]};if(code)play.code=code;
  if(cur.type==='game'){const gi=gInfo(g[0]);await db.ref('chat').push({ch:cur.id,name:ME.n,role:ME.r,v:0,vb:hasTick(ME.k)?1:0,text:('🎮 Join me in '+gi.name+(code?' (room '+code+')':'')+'! '+(text||'')).trim().slice(0,160),src:'connect',play,ts:TS()});return}
  await db.ref(path(cur)).push({k:ME.k,n:ME.n,r:ME.r,vb:hasTick(ME.k)?1:0,t:(text||'').slice(0,200),play,ts:TS()})}
 const findGame=q=>{q=String(q||'').toLowerCase();return GAMES.find(x=>x[0]===q)||GAMES.find(x=>x[1].toLowerCase().replace(/[^a-z0-9]/g,'').startsWith(q.replace(/[^a-z0-9]/g,'')))||GAMES.find(x=>x[1].toLowerCase().includes(q))};
-async function userRole(k){try{return (await db.ref('roles/'+k).once('value')).val()||'player'}catch(e){return 'player'}}
+async function userRole(k){try{return (await db.ref('ranks/'+k).once('value')).val()||'player'}catch(e){return 'player'}}
 function parseDur(tokens){let ms=0,used=0;for(const raw of tokens){const t=raw.replace(/[\[\]]/g,'');if(!t){used++;continue}const m=/^(\d+(?:\.\d+)?)(w|d|h|m|s)$/i.exec(t);if(!m)break;ms+=(+m[1])*{w:6048e5,d:864e5,h:36e5,m:6e4,s:1e3}[m[2].toLowerCase()];used++}return {ms,used}}
 async function command(t){const [c0,...rest]=t.slice(1).split(/\s+/),c=(c0||'').toLowerCase();
  const need=r=>{if(rank()<r){sysLocal('You don\'t have permission for /'+c+'.');return false}return true};

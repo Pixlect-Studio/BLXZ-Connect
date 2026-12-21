@@ -2,6 +2,11 @@
 
 Chat and friends app for BloxZ.
 
+## What's new (security · 21 Dec 2026)
+
+- **🔒 Ranks only through codes:** Connect signs in to Firebase anonymously and reads your rank from this device's rank code (`BloxZ/StaffDev`). Staff can type their rank code in **You › Staff rank code**. The staff list comes from `BloxZ/Ranks`.
+- **🤬 Chat filter:** swear words and personal info (phone numbers, emails, addresses) are hidden when you send and when messages show.
+
 ## What's new (staff chat · 21 Dec 2026)
 
 - **🛟 Chat with staff:** every BloxZ staff member (owner, developer, admin, mod, helper) is listed under **Chat with staff**, with their rank and whether they're online. Pick whichever one you want and send them a private message. You **don't need to be verified** to message staff, so it's the place to ask how to verify, report a problem, or appeal a mute or suspension. Players have a short slow-down between messages so staff aren't spammed.
