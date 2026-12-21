@@ -2,6 +2,13 @@
 
 Chat and friends app for BloxZ.
 
+## What's new (staff chat · 21 Dec 2026)
+
+- **🛟 Chat with staff:** every BloxZ staff member (owner, developer, admin, mod, helper) is listed under **Chat with staff**, with their rank and whether they're online. Pick whichever one you want and send them a private message. You **don't need to be verified** to message staff, so it's the place to ask how to verify, report a problem, or appeal a mute or suspension. Players have a short slow-down between messages so staff aren't spammed.
+- **🛟 Ask staff button:** the "Verify your account to chat" notice has an **Ask staff** button that jumps straight to the staff list.
+- **For staff:** a **Help requests** section lists players who messaged you, newest first, with unread badges and a pop-up when someone writes. Staff can also open a help chat from any player's profile.
+- If someone stops being staff, their help chats close.
+
 ## What's new (revamp · 20 Dec 2026)
 
 - **New look:** BloxZ colours and style, rounded cards, clearer names and badges.
