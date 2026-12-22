@@ -260,23 +260,26 @@ body.embed .cpyS{display:none}
  /* personal info */
  const EMAIL=/[A-Za-z0-9._%+-]+\s*(?:@|\(at\)|\[at\])\s*[A-Za-z0-9-]+\s*(?:\.|\(dot\)|\[dot\])\s*[A-Za-z]{2,}(?:\.[A-Za-z]{2,})?/g;
  const OKMAIL=['dxb.gamer.2014@gmail.com']; // the official BloxZ email is always allowed
+ const OKLINK=['bloxz.pixlect-studios.com','pixlect-studios.com']; // BloxZ's own site is always allowed
+ const LINK=/\b(?:https?:\/\/|www\.)\S+|(?<![@.\w-])[a-z0-9-]+\s*(?:\.|\(dot\)|\[dot\])\s*(?:com|net|org|io|gg|xyz|me|tk|ru|info|biz|co|gl)\b[^\s]*/gi;
  const PHONE=/(?:\+|00)?\d[\d\s().\-]{5,}\d/g;
  const STREET='street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|court|ct|close|crescent|place|pl|villa|building|bldg|tower|apartment|apt|flat|block|house|floor';
  const ADDR=new RegExp('\\b(?:no\\.?\\s*)?\\d{1,5}[a-z]?\\s*,?\\s+(?:[a-z]+\\s+){0,3}(?:'+STREET+')\\b\\.?','gi');
  const ADDR2=new RegExp('\\b(?:'+STREET+')\\s*(?:no\\.?|number|#)?\\s*\\d{1,5}\\b','gi');
  const LIVE=/\b(?:i\s+live|my\s+(?:house|home|address)\s+is|come\s+to\s+my\s+house\s+at)\s+(?:at|on|in)?\s*[^.!?\n]{2,40}/gi;
- function check(text){let t=String(text==null?'':text),bad=false,pii=false;if(!t)return{t,bad,pii};
+ function check(text){let t=String(text==null?'':text),bad=false,pii=false,link=false;if(!t)return{t,bad,pii,link};
   t=t.replace(EMAIL,m=>{if(OKMAIL.includes(m.toLowerCase().replace(/\s/g,'')))return m;pii=true;return '[hidden]'});
   t=t.replace(PHONE,m=>{if((m.match(/\d/g)||[]).length<7)return m;pii=true;return '[hidden]'});
   t=t.replace(ADDR,()=>{pii=true;return '[hidden]'}).replace(ADDR2,()=>{pii=true;return '[hidden]'});
   t=t.replace(LIVE,m=>{if(!/\d/.test(m))return m;pii=true;return '[hidden]'});
+  t=t.replace(LINK,m=>{const h=m.toLowerCase();if(OKLINK.some(d=>h.includes(d)))return m;link=true;return '[link hidden]'});
   /* spaced out letters: "f u c k", "s.h.i.t" */
   t=t.replace(/(?:\b[A-Za-z0-9@$!][\s.\-_*]){2,}[A-Za-z0-9@$!]\b/g,m=>{if(badWord(m.replace(/[\s.\-_*]/g,''))){bad=true;return stars(m)}return m});
   /* whole phrases */
   t=t.replace(/\bkill\s+(?:your\s*self|urself|yourself)\b/gi,m=>{bad=true;return stars(m)});
   /* word by word */
   t=t.replace(/[A-Za-z0-9@$!|€£+]+(?:['’][A-Za-z]+)?/g,w=>{if(!/[A-Za-z]/.test(w))return w;if(badWord(w)){bad=true;return stars(w)}return w});
-  return{t,bad,pii}}
+  return{t,bad,pii,link}}
  const F=text=>check(text).t;F.check=check;F.bad=badWord;
  G.bzFilter=F;
 })(typeof window!=='undefined'?window:globalThis);
