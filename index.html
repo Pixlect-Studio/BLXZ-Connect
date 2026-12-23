@@ -136,6 +136,12 @@ button{cursor:pointer}
 #prof .bn{height:64px;border-radius:12px}#prof .pa{width:72px;height:72px;font-size:28px;margin:-36px 0 0 12px;border:5px solid var(--card)}
 #toast{position:fixed;left:50%;top:calc(14px + var(--sat));transform:translateX(-50%);background:#0b0d11;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:800;z-index:90;box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:calc(100vw - 24px)}
 #net{position:fixed;left:50%;top:calc(60px + var(--sat));transform:translateX(-50%);background:var(--red);color:#fff;padding:8px 14px;border-radius:10px;font-weight:800;font-size:13px;z-index:80}
+#notifAsk{position:fixed;left:50%;bottom:calc(18px + var(--sab));transform:translateX(-50%);background:#0b0d11;border:1px solid var(--line);padding:14px 16px;border-radius:14px;z-index:95;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:calc(100vw - 24px);width:360px}
+#notifAsk .na-row{font-weight:800;font-size:15px;margin-bottom:4px}
+#notifAsk .na-sub{font-size:12.5px;color:var(--mut);margin-bottom:10px;line-height:1.4}
+#notifAsk .na-btns{display:flex;gap:8px}
+#notifAsk .na-btns button{flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#161a20;color:#fff;font-weight:800;font-size:13px;cursor:pointer}
+#notifAsk #naYes{background:var(--acc,#00b06f);border-color:transparent;color:#04140d}
 #tabs{display:none}
 #playPane,#mePane{display:none}
 /* ---------- tablet: people panel slides in ---------- */
@@ -232,6 +238,11 @@ body.embed .cpyS{display:none}
 <div id="sheet" class="sheet hide" role="dialog"></div>
 <div id="toast" class="hide" role="status"></div>
 <div id="net" class="hide">📡 Can't reach the BloxZ servers. Reconnecting…</div>
+<div id="notifAsk" class="hide" role="dialog">
+ <div class="na-row">🔔 Enable notifications?</div>
+ <div class="na-sub">Get a heads-up for DMs and staff replies even when this tab isn't focused.</div>
+ <div class="na-btns"><button id="naYes">Enable notifications</button><button id="naNo">Not now</button></div>
+</div>
 
 <script>/* inlined from games/filter.js */
 /* ===== BloxZ chat filter (shared by BloxZ and BLXZ-Connect) =====
@@ -311,6 +322,13 @@ const COLS=['#00b06f','#3a86ff','#ff7043','#ab47bc','#ffb300','#ec407a','#26a69a
 const colOf=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return COLS[Math.abs(h)%COLS.length]};
 const avHTML=(n,st,sz)=>`<div class="av" style="background:${colOf(n)}${sz?';width:'+sz+'px;height:'+sz+'px;font-size:'+Math.round(sz*.42)+'px':''}">${esc(String(n||'?')[0].toUpperCase())}${st!==undefined?`<span class="st ${st}"></span>`:''}</div>`;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),2800)}
+/* ---------- browser notifications ---------- */
+function pushNotif(body,title){try{if(!('Notification' in window)||Notification.permission!=='granted')return;if(document.visibilityState==='visible'&&document.hasFocus())return;const n=new Notification(title||'BLXZ Connect',{body:String(body||'').slice(0,120),icon:'https://www.bloxz.pixlect-studios.com/favicon.ico',tag:'blxz-connect'});n.onclick=()=>{try{window.focus();n.close()}catch(e){}}}catch(e){}}
+function notifAsk(){try{if(!('Notification' in window))return;if(Notification.permission!=='default')return;if(ls('blxz-notifAsked'))return;
+ const el=$('notifAsk');el.classList.remove('hide');
+ const done=()=>{el.classList.add('hide');ls('blxz-notifAsked','1')};
+ $('naYes').onclick=()=>{done();Notification.requestPermission().then(p=>{if(p==='granted')toast('🔔 Notifications enabled')})};
+ $('naNo').onclick=done}catch(e){}}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
 const isPhone=()=>matchMedia('(max-width:760px)').matches;
 
@@ -398,12 +416,13 @@ function start(){
  const h=location.hash.match(/^#dm-(.+)$/);
  drawMe();
  if(h)open({type:'dm',id:h[1]});else if(isPhone())openList();else open({type:'ch',id:'general'});
- setInterval(()=>{drawPeople();drawPlay();gate()},15000)}
+ setInterval(()=>{drawPeople();drawPlay();gate()},15000);
+ if(!EMB)setTimeout(notifAsk,1200)}
 let dmWatch={};
 /* unread counts + toasts for staff chats: players watch every staff member, staff also watch players who wrote to them */
 function watchHelp(){const ks=new Set([...Object.keys(STAFF),...Object.keys(HELPIN)]);ks.delete(ME.k);ks.forEach(k=>{if(helpWatch[k])return;helpWatch[k]=1;
- db.ref('connect/help/'+dmKey(k)).limitToLast(1).on('child_added',s=>{const m=s.val();if(!m)return;const key='help:'+k;if(!(cur.type==='help'&&cur.id===k&&viewingChat())&&m.ts>(seen[key]||0)&&m.k!==ME.k){unread[key]=(unread[key]||0)+1;drawAll();if(!BLK.includes(m.k))toast('🛟 '+m.n+': '+String(m.t||'').slice(0,60))}},()=>{})})}
-function watchDMs(){Object.keys(FR).forEach(k=>{if(dmWatch[k])return;dmWatch[k]=1;db.ref('connect/dm/'+dmKey(k)).limitToLast(1).on('child_added',s=>{const m=s.val();if(!m)return;const key='dm:'+k;if(!(cur.type==='dm'&&cur.id===k&&viewingChat())&&m.ts>(seen[key]||0)&&m.k!==ME.k){unread[key]=(unread[key]||0)+1;drawAll();if(!BLK.includes(m.k))toast('💬 '+m.n+': '+String(m.t||'invited you to play').slice(0,60))}})})}
+ db.ref('connect/help/'+dmKey(k)).limitToLast(1).on('child_added',s=>{const m=s.val();if(!m)return;const key='help:'+k;if(!(cur.type==='help'&&cur.id===k&&viewingChat())&&m.ts>(seen[key]||0)&&m.k!==ME.k){unread[key]=(unread[key]||0)+1;drawAll();if(!BLK.includes(m.k)){const tx=String(m.t||'').slice(0,60);toast('🛟 '+m.n+': '+tx);pushNotif(m.n+': '+tx,'🛟 Help · BLXZ Connect')}}},()=>{})})}
+function watchDMs(){Object.keys(FR).forEach(k=>{if(dmWatch[k])return;dmWatch[k]=1;db.ref('connect/dm/'+dmKey(k)).limitToLast(1).on('child_added',s=>{const m=s.val();if(!m)return;const key='dm:'+k;if(!(cur.type==='dm'&&cur.id===k&&viewingChat())&&m.ts>(seen[key]||0)&&m.k!==ME.k){unread[key]=(unread[key]||0)+1;drawAll();if(!BLK.includes(m.k)){const tx=String(m.t||'invited you to play').slice(0,60);toast('💬 '+m.n+': '+tx);pushNotif(m.n+': '+tx,'💬 BLXZ Connect')}}})})}
 const isOn=k=>{const o=ONC[k];return o&&nowS()-(o.ts||0)<90000};
 const inGame=k=>{const o=ONG[k];return o&&o.g&&nowS()-(o.hb||o.ts||nowS())<180000?o:null};
 const status=k=>isOn(k)?'on':inGame(k)?'game':'';
