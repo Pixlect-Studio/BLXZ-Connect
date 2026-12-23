@@ -397,7 +397,8 @@ $('lnew').onclick=()=>{const c=$('lnew').dataset.c==='1';$('lnew').dataset.c=c?'
 $('lp').onkeydown=$('lu').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
 
 /* ---------- live state ---------- */
-let STAFF={},SNAME={},HELPIN={},helpWatch={},cur={type:'ch',id:'general'},off=null,FR={},ONC={},ONG={},VERI={},CHOK={},seen={},unread={},lastSent=0,mutedUntil=0,SUSP=null,replyTo=null,MSG={},PINS={},offPins=null,offTyping=null,typingT=0;
+let STAFF={},SNAME={},HELPIN={},helpWatch={},cur={type:'ch',id:'general'},off=null,FR={},ONC={},ONG={},VERI={},CHOK={},seen={},unread={},lastSent=0,MUTE=null,SUSP=null,replyTo=null,MSG={},PINS={},offPins=null,offTyping=null,typingT=0;
+const isMuted=()=>!!MUTE&&(!MUTE.until||MUTE.until>nowS());
 let BLK=[];try{BLK=JSON.parse(ls('bz-blocked')||'[]')}catch(e){}
 const saveBlk=()=>ls('bz-blocked',JSON.stringify(BLK));
 const dmKey=k=>[ME.k,k].sort().join('~');
@@ -419,7 +420,7 @@ function start(){
  db.ref('connect/on').on('value',s=>{ONC=s.val()||{};drawAll()});
  db.ref('online').on('value',s=>{ONG=s.val()||{};drawAll()});
  db.ref('friends/'+ME.k).on('value',s=>{FR=s.val()||{};drawAll();watchDMs()});
- db.ref('mutes/'+ME.k).on('value',s=>{const v=s.val();mutedUntil=v&&v.until?Number(v.until):0;gate()});
+ db.ref('mutes/'+ME.k).on('value',s=>{MUTE=s.val()||null;gate()});
  onUid(uid=>db.ref('staffDev/'+uid).on('value',s=>{const v=s.val(),r=v&&v.k===ME.k&&RK[v.r]!==undefined?v.r:'player';if(r!==ME.r){ME.r=r;drawMe();gate();drawAll();try{drawMePane()}catch(e){}}if(r!=='player')db.ref('ranks/'+ME.k).set(r).catch(()=>{})},()=>{}));
  db.ref('susp/'+ME.k).on('value',s=>{const v=s.val();SUSP=v&&v.until>nowS()?v:null;gate()});
  db.ref('verified').on('value',s=>{VERI=s.val()||{};drawMe();gate();rerender()},()=>{});
@@ -525,6 +526,7 @@ function verifyHTML(){const t=hasTick(ME.k);
 function bindVerify(root){root.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(EMAIL);toast('📋 Email copied')}catch(e){toast(EMAIL)}})}
 $('meMore').onclick=()=>{sheet(`<h3>${esc(ME.n)}${hasTick(ME.k)?'<span class="tick">✔</span>':''}</h3><div style="padding:0 8px 8px">${verifyHTML()}</div>`,$('meMore'));bindVerify($('sheet'))};
 function profile(k,o,ev){if(!o)o={n:nameOf(k),r:roleOf(k),s:status(k)};const g=inGame(k),gi=g?gInfo(roomGame(g.g)):null;const blocked=BLK.includes(k);
+ const canMod=staff()&&k!==ME.k;
  sheet(`<div id="prof"><div class="bn" style="background:${colOf(o.n)}"></div>${avHTML(o.n,o.s).replace('class="av"','class="av pa"')}</div>
  <h3 style="color:${RC[o.r]||'#fff'}">${esc(o.n)}${hasTick(k)||RK[o.r]>=1?'<span class="tick">✔</span>':''}</h3>
  <p>${o.r&&o.r!=='player'?'<span class="role" style="background:'+RC[o.r]+'">'+o.r.toUpperCase()+'</span> ':''}${isOn(k)?'Online in BLXZ-Connect':gi?'🎮 Playing '+esc(gi.name):'Offline'}</p>
@@ -532,13 +534,23 @@ function profile(k,o,ev){if(!o)o={n:nameOf(k),r:roleOf(k),s:status(k)};const g=i
  ${gi&&k!==ME.k?'<button class="sb" data-a="join" style="color:#4ade80">▶ Join their game</button>':''}
  ${k!==ME.k&&(isStaffK(k)||staff())?'<button class="sb" data-a="help">🛟 '+(isStaffK(k)?'Chat with this staff member':'Open a help chat')+'</button>':''}
  ${k!==ME.k&&!FR[k]&&!isStaffK(k)?'<p>Add them as a friend in BloxZ to send messages.</p>':''}
- ${k!==ME.k?`<button class="sb" data-a="block">${blocked?'✅ Unblock':'🚫 Block'} (hide their messages)</button>`:''}`,ev&&ev.currentTarget);
+ ${k!==ME.k?`<button class="sb" data-a="block">${blocked?'✅ Unblock':'🚫 Block'} (hide their messages)</button>`:''}
+ ${canMod?'<div class="sec">🛠️ Staff</div><div data-mod style="color:var(--mut);font-size:13px;padding:0 8px">Loading…</div>':''}`,ev&&ev.currentTarget);
  const S=$('sheet');
  const a=x=>S.querySelector('[data-a="'+x+'"]');
  if(a('dm'))a('dm').onclick=()=>{closeSheet();open({type:'dm',id:k})};
  if(a('help'))a('help').onclick=()=>{closeSheet();open({type:'help',id:k})};
  if(a('join'))a('join').onclick=()=>{closeSheet();joinFriend({k,n:o.n,gi,rk:g.g,atp:g.atp||''})};
- if(a('block'))a('block').onclick=()=>{closeSheet();if(blocked)BLK=BLK.filter(x=>x!==k);else BLK.push(k);saveBlk();toast(blocked?'Unblocked '+o.n:'Blocked '+o.n+'. Their messages are hidden.');rerender()}}
+ if(a('block'))a('block').onclick=()=>{closeSheet();if(blocked)BLK=BLK.filter(x=>x!==k);else BLK.push(k);saveBlk();toast(blocked?'Unblocked '+o.n:'Blocked '+o.n+'. Their messages are hidden.');rerender()}
+ if(canMod)loadMod(k,o.n)}
+async function loadMod(k,n){const box=$('sheet').querySelector('[data-mod]');if(!box)return;
+ let mute=null;try{mute=(await db.ref('mutes/'+k).once('value')).val()}catch(e){}
+ const ver=!!VERI[k];const canVer=rank()>=2;
+ if(!$('sheet').querySelector('[data-mod]'))return;
+ box.outerHTML=`<div data-mod><button class="sb" data-m="mute">${mute?'🔊 Unban from chat':'🚫 Ban from this chat (mute)'}</button>${canVer?`<button class="sb" data-m="ver">${ver?'✖ Remove ✔ Verified badge':'✔ Give Verified badge'}</button>`:''}</div>`;
+ const btn=x=>$('sheet').querySelector('[data-m="'+x+'"]');
+ const mb=btn('mute');if(mb)mb.onclick=async()=>{mb.disabled=true;try{await db.ref('mutes/'+k).set(mute?null:{by:ME.n,ts:Date.now()});toast(mute?n+' can chat again':'🚫 '+n+' is banned from chatting');closeSheet()}catch(e){toast('⚠️ '+(e.message||e))}finally{mb.disabled=false}};
+ const vb=btn('ver');if(vb)vb.onclick=async()=>{vb.disabled=true;try{await db.ref('verified/'+k).set(ver?null:{at:Date.now(),by:ME.n});if(!ver)await db.ref('chatOK/'+k).set({at:Date.now(),by:ME.n}).catch(()=>{});toast(ver?'✔ badge removed from '+n:n+' is Verified ✔');closeSheet()}catch(e){toast('⚠️ '+(e.message||e))}finally{vb.disabled=false}}}
 
 /* ---------- sheet (menus / profile); a bottom sheet on phones ---------- */
 function sheet(html,anchor){const s=$('sheet');s.innerHTML=html;s.classList.remove('hide');$('scrim').classList.remove('hide');
@@ -645,8 +657,8 @@ async function reportMsg(m){if(REP.sent[m.id]){toast('Already reported');return}
 function gate(force){if(!ME)return;const g=$('gate');let h='';
  if(cur&&cur.type==='help'){if(!helpOK(cur))h=(HELPIN[cur.id]&&!staff())?'🛟 This device doesn\'t have your staff rank active, so you can\'t reply yet. Enter your rank code again in 👤 You › 🔑 Staff rank code.':'🛟 This person is not BloxZ staff any more, so this chat is closed.'}
  else if(suspended())h=`⛔ <b>You are suspended.</b> You can read but not chat for ${fmtLeft(SUSP.until-nowS())}. Reason: ${esc(SUSP.reason||'No reason given')}.`;
- else if(mutedUntil>nowS())h=`🔇 <b>You are muted</b> until ${esc(new Date(mutedUntil-soff).toLocaleTimeString())}.`;
- else if(!canChat())h=`🛡️ <b>Verify your account to chat.</b> Email <b>${EMAIL}</b> with your BloxZ username, or enter your chat code in BloxZ › 🔑 CODE.<div class="gb"><button class="btn sm" data-copy>📋 Copy email</button><a class="btn gray sm" style="text-decoration:none" href="mailto:${EMAIL}?subject=${encodeURIComponent('BloxZ chat verification')}&body=${encodeURIComponent('Your username : '+ME.n+'\nWhy? \nAge : ')}">✉️ Email</a><button class="btn gray sm" data-askstaff>🛟 Ask staff</button></div>`;
+ else if(isMuted())h=MUTE.until?`🔇 <b>You are muted</b> until ${esc(new Date(MUTE.until-soff).toLocaleTimeString())}.`:'🔇 <b>You are muted by staff.</b>';
+ else if(cur&&cur.type!=='dm'&&!canChat())h=`🛡️ <b>Verify your account to chat.</b> Email <b>${EMAIL}</b> with your BloxZ username, or enter your chat code in BloxZ › 🔑 CODE.<div class="gb"><button class="btn sm" data-copy>📋 Copy email</button><a class="btn gray sm" style="text-decoration:none" href="mailto:${EMAIL}?subject=${encodeURIComponent('BloxZ chat verification')}&body=${encodeURIComponent('Your username : '+ME.n+'\nWhy? \nAge : ')}">✉️ Email</a><button class="btn gray sm" data-askstaff>🛟 Ask staff</button></div>`;
  g.innerHTML=h;g.classList.toggle('hide',!h);bindVerify(g);
  const as=g.querySelector('[data-askstaff]');if(as)as.onclick=()=>{$('q').value='';if(isPhone())openList();drawSide();const e=$('staffSec');if(e){e.scrollIntoView({block:'start',behavior:'smooth'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),1600)}};
  const blocked=!!h;$('inp').disabled=blocked;$('sendBtn').disabled=blocked;$('plusBtn').disabled=blocked;$('composer').style.opacity=blocked?.5:1;
@@ -660,14 +672,14 @@ function cmdList(){const L=[['play','🎮','Invite people to a BloxZ game'],['jo
 async function send(){const raw=$('inp').value,t=raw.trim();if(!t)return;hideSug();
  if(t[0]==='/'){$('inp').value='';autosize();try{await command(t)}catch(e){sysLocal('⚠️ '+(/permission/i.test(e.message||'')?'Firebase refused this. The database rules may be out of date (BloxZ /RTDBrules).':(e.message||e)))}return}
  if(cur.type==='help'){if(!helpOK(cur)){gate(true);return}}
- else if(suspended()||mutedUntil>nowS()||!canChat()){gate(true);return}
+ else if(suspended()||isMuted()||(cur.type!=='dm'&&!canChat())){gate(true);return}
  if(Date.now()-lastSent<(cur.type==='help'&&!staff()?2500:800)){toast('Slow down a little 🙂');return}lastSent=Date.now();
  $('inp').value='';autosize();clearTyping();
  if(cur.type==='game'){const gm={ch:cur.id,name:ME.n,role:ME.r,v:0,vb:hasTick(ME.k)?1:0,text:bzFilter(t).slice(0,160),src:'connect',ts:TS()};try{await db.ref('chat').push(gm)}catch(e){sysLocal('Could not send: '+(e.message||e))}return}
  const fc=bzFilter.check(t);if(fc.pii)sysLocal('🛡️ Personal info (phone numbers, emails, addresses) was hidden to keep you safe.');
  const msg={k:ME.k,n:ME.n,r:ME.r,vb:hasTick(ME.k)?1:0,t:fc.t.slice(0,300),ts:TS()};if(replyTo)msg.reply=replyTo;cancelReply();
  try{await db.ref(path(cur)).push(msg);if(cur.type==='help'){const o=cur.id,tx=t.slice(0,80);db.ref('connect/helpIdx/'+o+'/'+ME.k).set({n:ME.n,r:ME.r,t:tx,ts:TS()}).catch(()=>{});db.ref('connect/helpIdx/'+ME.k+'/'+o).update({n:helpName(o),ts:TS()}).catch(()=>{})}}catch(e){sysLocal('Could not send: '+(e.message||e)+'. The Firebase rules may need updating (BloxZ /RTDBrules).')}}
-async function sendPlay(g,code,text){if(suspended()||mutedUntil>nowS()||!canChat()){gate(true);return}
+async function sendPlay(g,code,text){if(suspended()||isMuted()||(cur.type!=='dm'&&!canChat())){gate(true);return}
  const play={g:g[0]};if(code)play.code=code;
  if(cur.type==='game'){const gi=gInfo(g[0]);await db.ref('chat').push({ch:cur.id,name:ME.n,role:ME.r,v:0,vb:hasTick(ME.k)?1:0,text:('🎮 Join me in '+gi.name+(code?' (room '+code+')':'')+'! '+(text||'')).trim().slice(0,160),src:'connect',play,ts:TS()});return}
  await db.ref(path(cur)).push({k:ME.k,n:ME.n,r:ME.r,vb:hasTick(ME.k)?1:0,t:(text||'').slice(0,200),play,ts:TS()})}
