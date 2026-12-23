@@ -151,6 +151,19 @@ button{cursor:pointer}
 #notifAsk .na-btns{display:flex;gap:8px}
 #notifAsk .na-btns button{flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#161a20;color:#fff;font-weight:800;font-size:13px;cursor:pointer}
 #notifAsk #naYes{background:var(--grad);border-color:transparent;color:#04140d}
+#bzSet{position:fixed;inset:0;z-index:130;background:rgba(6,8,12,.86);display:flex;align-items:center;justify-content:center;padding:16px}
+#bzSet .box{background:var(--bg2);border:1px solid var(--line);border-radius:18px;width:min(560px,100%);max-height:92vh;overflow:auto;box-shadow:var(--glow)}
+#bzSet header{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg2);z-index:1}
+#bzSet header h2{margin:0;flex:1;font-size:19px}
+#bzSet header .x{border:0;background:#232836;color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:800;font-size:13px}
+#bzSet main{padding:4px 18px 18px}
+#bzSet .sec2{font-weight:800;font-size:12.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:20px 0 8px}
+#bzSet .swatches{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#bzSet .sw{width:32px;height:32px;border-radius:50%;cursor:pointer;border:2px solid transparent;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset}
+#bzSet .sw.sel{border-color:#fff}
+#bzSet #setCustom{width:32px;height:32px;border:0;border-radius:50%;padding:0;background:none;cursor:pointer}
+#bzSet textarea{width:100%;background:var(--bg);color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:14px;resize:vertical;min-height:64px}
+@media (max-width:600px){#bzSet{padding:0}#bzSet .box{width:100%;height:100%;max-height:100%;border-radius:0}}
 #tabs{display:none}
 #playPane,#mePane{display:none}
 /* ---------- tablet: people panel slides in ---------- */
@@ -399,6 +412,8 @@ $('lp').onkeydown=$('lu').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
 /* ---------- live state ---------- */
 let STAFF={},SNAME={},HELPIN={},helpWatch={},cur={type:'ch',id:'general'},off=null,FR={},ONC={},ONG={},VERI={},CHOK={},seen={},unread={},lastSent=0,MUTE=null,SUSP=null,replyTo=null,MSG={},PINS={},offPins=null,offTyping=null,typingT=0;
 const isMuted=()=>!!MUTE&&(!MUTE.until||MUTE.until>nowS());
+let MYPROF={};const ACCENTS=['#00b06f','#3a86ff','#8e5cf7','#ff5a7a','#ffb300','#2dd4bf','#ff7a3d','#ec4899'];
+function applyAccent(hex){try{document.documentElement.style.setProperty('--acc',hex||'#00b06f')}catch(e){}}
 let BLK=[];try{BLK=JSON.parse(ls('bz-blocked')||'[]')}catch(e){}
 const saveBlk=()=>ls('bz-blocked',JSON.stringify(BLK));
 const dmKey=k=>[ME.k,k].sort().join('~');
@@ -427,6 +442,7 @@ function start(){
  db.ref('chatOK').on('value',s=>{CHOK=s.val()||{};gate()},()=>{});
  db.ref('ranks').on('value',s=>{const v=s.val()||{},o={};for(const k in v)if((RK[v[k]]||0)>=1)o[k]=v[k];STAFF=o;Object.keys(o).forEach(k=>{if(SNAME[k]!==undefined)return;SNAME[k]='';db.ref('users/'+k+'/username').once('value').then(u=>{const n=u.val();if(n){SNAME[k]=String(n).slice(0,32);drawAll();if(cur.type==='help'&&cur.id===k)$('chTitle').firstChild&&(document.title=document.title)}}).catch(()=>{})});watchHelp();drawAll();if(cur.type==='help')gate()},()=>{});
  db.ref('connect/helpIdx/'+ME.k).on('value',s=>{HELPIN=s.val()||{};watchHelp();drawAll()},()=>{});
+ db.ref('connect/profiles/'+ME.k).on('value',s=>{MYPROF=s.val()||{};applyAccent(MYPROF.accent)},()=>{});
  CHANNELS.forEach(c=>db.ref('connect/ch/'+c.id).limitToLast(1).on('child_added',s=>{const m=s.val();if(!m)return;const key='ch:'+c.id;if(!(cur.type==='ch'&&cur.id===c.id&&viewingChat())&&m.ts>(seen[key]||0)&&m.k!==ME.k){unread[key]=(unread[key]||0)+1;drawAll()}}));
  const h=location.hash.match(/^#dm-(.+)$/);
  drawMe();
@@ -516,20 +532,51 @@ function drawMePane(){if(!ME)return;const t=hasTick(ME.k);
  <div style="padding:6px 12px 20px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn gray sm" href="${SITE}" target="_blank" rel="noopener" style="text-decoration:none">🎮 Open BloxZ</a>${EMB?'':'<button class="btn gray sm" id="mConnect">🔗 Connect with BloxZ</button>'}<button class="btn gray sm" id="mOut">${EMB?'✕ Back to BloxZ':'⏏ Sign out'}</button></div>
  <div class="cpy" style="padding-bottom:20px">© Pixlect Studios · BLXZ-Connect is copyright protected. All rights reserved.</div>`;
  $('mOut').onclick=signOut;bindVerify($('meList'));const rg=$('rkGo');if(rg)rg.onclick=()=>claimRank($('rkIn').value.trim());const mc=$('mConnect');if(mc)mc.onclick=connectBloxZ}
-async function claimRank(code){const m=$('rkMsg'),say=(t,ok)=>{m.textContent=t;m.style.color=ok?'#4ade80':'#ff8a80'};if(!/^[A-Za-z0-9_\-]{4,40}$/.test(code))return say('Rank codes are 4-40 letters, numbers, - or _.');
+async function claimRank(code,msgId){msgId=msgId||'rkMsg';const m=$(msgId),say=(t,ok)=>{if(m){m.textContent=t;m.style.color=ok?'#4ade80':'#ff8a80'}};if(!/^[A-Za-z0-9_\-]{4,40}$/.test(code))return say('Rank codes are 4-40 letters, numbers, - or _.');
  if(!UID)return say('Still signing in… try again in a moment.');say('Checking…',1);
- for(const r of ['owner','developer','admin','mod','helper']){try{await db.ref('').update({['RankClaim/'+UID]:code,['StaffDev/'+UID]:{r,k:ME.k,n:ME.n,ts:Date.now()}});try{await db.ref('rankClaim/'+UID).remove()}catch(e){}ME.r=r;db.ref('ranks/'+ME.k).set(r).catch(()=>{});drawMe();gate();drawAll();drawMePane();toast('⭐ You are '+r+' on this device');return}catch(e){if(!/permission|denied/i.test(String(e&&(e.code||e.message)||e))){say('Could not check: '+(e.message||e));return}}}
+ for(const r of ['owner','developer','admin','mod','helper']){try{await db.ref('').update({['RankClaim/'+UID]:code,['StaffDev/'+UID]:{r,k:ME.k,n:ME.n,ts:Date.now()}});try{await db.ref('rankClaim/'+UID).remove()}catch(e){}ME.r=r;db.ref('ranks/'+ME.k).set(r).catch(()=>{});drawMe();gate();drawAll();try{drawMePane()}catch(e){}if(document.getElementById('bzSet'))openSettings();toast('⭐ You are '+r+' on this device');return}catch(e){if(!/permission|denied/i.test(String(e&&(e.code||e.message)||e))){say('Could not check: '+(e.message||e));return}}}
  try{await db.ref('rankClaim/'+UID).remove()}catch(e){}say('That code is not a rank code.')}
 function verifyHTML(){const t=hasTick(ME.k);
  if(t)return '<b>✔ You are Verified.</b><div style="color:var(--mut);font-size:13px;margin-top:4px">The ✔ shows next to your name everywhere.</div>';
  return `<b>${canChat()?'Get the ✔ Verified badge':'Verify your account to chat'}</b><div style="color:var(--mut);font-size:13px;margin:4px 0 8px">Email <b style="color:#fff">${EMAIL}</b> with your BloxZ username, why, and your age. You'll get a code to enter in BloxZ › 🔑 CODE.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-copy>📋 Copy email</button><a class="btn gray sm" style="text-decoration:none" href="mailto:${EMAIL}?subject=${encodeURIComponent(canChat()?'BloxZ Verified badge':'BloxZ chat verification')}&body=${encodeURIComponent('Your username : '+ME.n+'\nWhy? \nAge : ')}">✉️ Email</a></div>`}
 function bindVerify(root){root.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(EMAIL);toast('📋 Email copied')}catch(e){toast(EMAIL)}})}
-$('meMore').onclick=()=>{sheet(`<h3>${esc(ME.n)}${hasTick(ME.k)?'<span class="tick">✔</span>':''}</h3><div style="padding:0 8px 8px">${verifyHTML()}</div>`,$('meMore'));bindVerify($('sheet'))};
+function openSettings(){const old=document.getElementById('bzSet');if(old)old.remove();
+ const d=document.createElement('div');d.id='bzSet';d.setAttribute('role','dialog');d.setAttribute('aria-label','Settings');
+ const acc=MYPROF.accent||'#00b06f';
+ d.innerHTML=`<div class="box"><header>${avHTML(ME.n,'on',34)}<h2>Settings</h2><button class="x" data-x>✕ Close</button></header><main>
+  <div class="sec2">👤 ${esc(ME.n)}${hasTick(ME.k)?'<span class="tick">✔</span>':''}</div>
+  <div style="color:var(--mut);font-size:13px">${ME.r!=='player'?ME.r.toUpperCase()+' · ':''}${canChat()?'Can chat':'Not verified yet'}</div>
+  <div class="sec2">🎨 Accent color</div>
+  <div class="swatches">${ACCENTS.map(c=>`<span class="sw${c.toLowerCase()===acc.toLowerCase()?' sel':''}" data-c="${c}" style="background:${c}"></span>`).join('')}<input type="color" id="setCustom" value="${acc}" title="Custom color"></div>
+  <div class="sec2">📝 About you</div>
+  <textarea id="setBio" maxlength="140" placeholder="Say something about yourself (140 characters)">${esc(MYPROF.bio||'')}</textarea>
+  <div style="text-align:right;margin-top:8px"><button class="btn sm" id="setSave">Save</button></div>
+  <div class="sec2">✔ Verification</div>${verifyHTML()}
+  <div class="sec2">🔑 Staff rank code</div>
+  <div style="color:var(--mut);font-size:13px;margin-bottom:8px">${ME.r!=='player'?'Your '+ME.r+' rank is on for this device.':'Staff: type your rank code to get your rank on this device. Ranks only come from codes.'}</div>
+  <div style="display:flex;gap:8px"><input id="rkIn2" type="password" maxlength="40" autocomplete="off" placeholder="Rank code" style="flex:1;min-width:0;background:var(--bg);color:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px"><button class="btn sm" id="rkGo2">Unlock</button></div><div id="rkMsg2" style="font-size:13px;margin-top:6px;min-height:16px"></div>
+  <div class="sec2">Commands</div><div style="font-size:14px;line-height:1.7">${cmdList().map(c=>`<div><b>/${c[0]}</b> <span style="color:var(--mut)">${esc(c[2])}</span></div>`).join('')}</div>
+  <div style="padding:16px 0 4px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn gray sm" href="${SITE}" target="_blank" rel="noopener" style="text-decoration:none">🎮 Open BloxZ</a>${EMB?'':'<button class="btn gray sm" id="setConnect">🔗 Connect with BloxZ</button>'}<button class="btn gray sm" id="setOut">${EMB?'✕ Back to BloxZ':'⏏ Sign out'}</button></div>
+  <div class="cpy" style="padding:10px 0 2px">© Pixlect Studios · BLXZ-Connect is copyright protected. All rights reserved.</div>
+ </main></div>`;
+ document.body.appendChild(d);bindVerify(d);
+ const close=()=>d.remove();
+ d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))close()});
+ const kd=e=>{e.stopPropagation();if(e.key==='Escape'){close();removeEventListener('keydown',kd,true)}};addEventListener('keydown',kd,true);
+ d.querySelectorAll('[data-c]').forEach(s=>s.onclick=()=>{saveAccent(s.dataset.c);d.querySelectorAll('[data-c]').forEach(x=>x.classList.remove('sel'));s.classList.add('sel');$('setCustom').value=s.dataset.c});
+ $('setCustom').oninput=e=>saveAccent(e.target.value);
+ $('setSave').onclick=async()=>{const bio=$('setBio').value.trim().slice(0,140),btn=$('setSave');btn.disabled=true;try{await db.ref('connect/profiles/'+ME.k).update({bio,n:ME.n});MYPROF.bio=bio;toast('✅ Saved')}catch(e){toast('⚠️ '+(e.message||e))}finally{btn.disabled=false}};
+ const rg2=$('rkGo2');if(rg2)rg2.onclick=()=>claimRank($('rkIn2').value.trim(),'rkMsg2');
+ const sc=$('setConnect');if(sc)sc.onclick=connectBloxZ;
+ $('setOut').onclick=signOut}
+async function saveAccent(hex){if(!/^#[0-9a-fA-F]{6}$/.test(hex))return;applyAccent(hex);MYPROF.accent=hex;try{await db.ref('connect/profiles/'+ME.k).update({accent:hex})}catch(e){}}
+$('meMore').onclick=openSettings;
 function profile(k,o,ev){if(!o)o={n:nameOf(k),r:roleOf(k),s:status(k)};const g=inGame(k),gi=g?gInfo(roomGame(g.g)):null;const blocked=BLK.includes(k);
  const canMod=staff()&&k!==ME.k;
- sheet(`<div id="prof"><div class="bn" style="background:${colOf(o.n)}"></div>${avHTML(o.n,o.s).replace('class="av"','class="av pa"')}</div>
+ sheet(`<div id="prof"><div class="bn" id="profBn" style="background:${colOf(o.n)}"></div>${avHTML(o.n,o.s).replace('class="av"','class="av pa"')}</div>
  <h3 style="color:${RC[o.r]||'#fff'}">${esc(o.n)}${hasTick(k)||RK[o.r]>=1?'<span class="tick">✔</span>':''}</h3>
  <p>${o.r&&o.r!=='player'?'<span class="role" style="background:'+RC[o.r]+'">'+o.r.toUpperCase()+'</span> ':''}${isOn(k)?'Online in BLXZ-Connect':gi?'🎮 Playing '+esc(gi.name):'Offline'}</p>
+ <div data-bio></div>
  ${k!==ME.k&&FR[k]?'<button class="sb" data-a="dm">💬 Message</button>':''}
  ${gi&&k!==ME.k?'<button class="sb" data-a="join" style="color:#4ade80">▶ Join their game</button>':''}
  ${k!==ME.k&&(isStaffK(k)||staff())?'<button class="sb" data-a="help">🛟 '+(isStaffK(k)?'Chat with this staff member':'Open a help chat')+'</button>':''}
@@ -542,7 +589,11 @@ function profile(k,o,ev){if(!o)o={n:nameOf(k),r:roleOf(k),s:status(k)};const g=i
  if(a('help'))a('help').onclick=()=>{closeSheet();open({type:'help',id:k})};
  if(a('join'))a('join').onclick=()=>{closeSheet();joinFriend({k,n:o.n,gi,rk:g.g,atp:g.atp||''})};
  if(a('block'))a('block').onclick=()=>{closeSheet();if(blocked)BLK=BLK.filter(x=>x!==k);else BLK.push(k);saveBlk();toast(blocked?'Unblocked '+o.n:'Blocked '+o.n+'. Their messages are hidden.');rerender()}
- if(canMod)loadMod(k,o.n)}
+ if(canMod)loadMod(k,o.n);
+ if(k===ME.k)loadProf(k,MYPROF);else db.ref('connect/profiles/'+k).once('value').then(s=>loadProf(k,s.val()||{})).catch(()=>{})}
+function loadProf(k,p){const sh=$('sheet');if(!sh||!sh.querySelector('#prof'))return;
+ if(p.accent&&/^#[0-9a-fA-F]{6}$/.test(p.accent)){const bn=sh.querySelector('#profBn');if(bn)bn.style.background=p.accent}
+ if(p.bio){const b=sh.querySelector('[data-bio]');if(b)b.innerHTML=`<p style="color:var(--mut)">${esc(p.bio)}</p>`}}
 async function loadMod(k,n){const box=$('sheet').querySelector('[data-mod]');if(!box)return;
  let mute=null;try{mute=(await db.ref('mutes/'+k).once('value')).val()}catch(e){}
  const ver=!!VERI[k];const canVer=rank()>=2;
