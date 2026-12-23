@@ -386,7 +386,12 @@ async function restore(){if(EMB){document.body.classList.add('embed');if(EMB.u&&
 const SITE_ORIGINS=[new URL(SITE).origin,'https://bloxz.pixlect-studios.com'];
 $('lbz').onclick=async()=>{const u=ls('bloxz-user'),c=ls('bloxz-cred');if(u&&c&&await signInWith(u,c))return;
  const w=window.open(SITE+'?connect=1','bloxzConnect','width=520,height=720');if(!w){lmsg('Allow pop-ups for this site so BloxZ can connect your account.');return}lmsg('Log in to BloxZ in the window that opened (if asked), then tap Allow. You will be signed in here automatically.',1)};
-addEventListener('message',e=>{const d=e.data;if(!d||d.blxz!=='auth')return;if(SITE_ORIGINS.indexOf(e.origin)<0&&e.origin!==location.origin)return;if(!ME){$('lr').checked=true;signInWith(String(d.u||''),String(d.cred||''))}});
+addEventListener('message',e=>{const d=e.data;if(!d||d.blxz!=='auth')return;if(SITE_ORIGINS.indexOf(e.origin)<0&&e.origin!==location.origin)return;
+ if(!ME){$('lr').checked=true;signInWith(String(d.u||''),String(d.cred||''));return}
+ const u=String(d.u||''),c=String(d.cred||'');if(!u||!c)return;
+ if(nk(u)!==ME.k){toast('That BloxZ account doesn\'t match who you\'re signed in as here');return}
+ ls('bloxz-user',u);ls('bloxz-cred',c);toast('🔗 Connected! You\'ll sign in automatically here next time')});
+function connectBloxZ(){const w=window.open(SITE+'?connect=1','bloxzConnect','width=520,height=720');if(!w){toast('Allow pop-ups for this site so BloxZ can connect your account');return}toast('Log in to BloxZ in the window that opened, then tap Allow')}
 $('lgo').onclick=()=>signIn(false);
 $('lnew').onclick=()=>{const c=$('lnew').dataset.c==='1';$('lnew').dataset.c=c?'':'1';$('lgo').textContent=c?'Sign in':'Create account';$('lnew').textContent=c?'Create one':'I already have one';$('lgo').onclick=()=>signIn(!c);document.querySelector('#login h2').textContent=c?'Welcome back!':'Create your BloxZ account'};
 $('lp').onkeydown=$('lu').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
@@ -466,7 +471,7 @@ function drawSide(){if(!ME)return;const q=$('q').value.trim().toLowerCase();let 
  h+='<div class="sec">Direct messages</div>';
  h+=fk.length?fk.map(k=>{const u=unread['dm:'+k],g=inGame(k),gi=g?gInfo(roomGame(g.g)):null;return `<div class="row ${cur.type==='dm'&&cur.id===k&&!isPhone()?'on':''} ${u?'unr':''}" data-dm="${esc(k)}" role="button" tabindex="0">${avHTML(nameOf(k),status(k),30)}<span class="nm">${esc(nameOf(k))}${hasTick(k)?'<span class="tick">✔</span>':''}<span class="sub">${isOn(k)?'Online in Connect':gi?'🎮 Playing '+esc(gi.name):'Offline'}</span></span>${u?`<span class="badge">${u}</span>`:''}</div>`}).join(''):`<div class="empty">${q?'No friends match.':'Add friends in BloxZ to message them here.'}</div>`;
  {const RO=['owner','developer','admin','mod','helper'];
-  if(staff()){const hk=Object.keys(HELPIN).filter(k=>k!==ME.k&&match(HELPIN[k].n||k)).sort((a,b)=>(HELPIN[b].ts||0)-(HELPIN[a].ts||0));
+  if(staff()||Object.keys(HELPIN).length){const hk=Object.keys(HELPIN).filter(k=>k!==ME.k&&match(HELPIN[k].n||k)).sort((a,b)=>(HELPIN[b].ts||0)-(HELPIN[a].ts||0));
    h+='<div class="sec">🛟 Help requests</div>';
    h+=hk.length?hk.map(k=>{const u=unread['help:'+k],n=HELPIN[k].n||k;return `<div class="row ${cur.type==='help'&&cur.id===k&&!isPhone()?'on':''} ${u?'unr':''}" data-hp="${esc(k)}" role="button" tabindex="0">${avHTML(n,status(k),30)}<span class="nm">${esc(n)}<span class="sub">${esc(String(HELPIN[k].t||'Asked staff for help').slice(0,40))}</span></span>${u?`<span class="badge">${u}</span>`:''}</div>`}).join(''):'<div class="empty">No one has messaged you for help yet.</div>'}
   const sk=Object.keys(STAFF).filter(k=>k!==ME.k&&!HELPIN[k]&&match(nameOf(k))&&match(nameOf(k))).sort((a,b)=>(RO.indexOf(STAFF[a])-RO.indexOf(STAFF[b]))||((status(b)?1:0)-(status(a)?1:0))||nameOf(a).localeCompare(nameOf(b)));
@@ -507,9 +512,9 @@ function drawMePane(){if(!ME)return;const t=hasTick(ME.k);
  <div class="card">${verifyHTML()}</div>
  <div class="card"><b>🔑 Staff rank code</b><div style="color:var(--mut);font-size:13px;margin:4px 0 8px">${ME.r!=='player'?'Your '+ME.r+' rank is on for this device.':'Staff: type your rank code to get your rank on this device. Ranks only come from codes.'}</div><div style="display:flex;gap:8px"><input id="rkIn" type="password" maxlength="40" autocomplete="off" placeholder="Rank code" style="flex:1;min-width:0;background:var(--bg);color:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px"><button class="btn sm" id="rkGo">Unlock</button></div><div id="rkMsg" style="font-size:13px;margin-top:6px;min-height:16px"></div></div>
  <div class="sec">Commands</div><div class="card" style="font-size:14px;line-height:1.7">${cmdList().map(c=>`<div><b>/${c[0]}</b> <span style="color:var(--mut)">${esc(c[2])}</span></div>`).join('')}</div>
- <div style="padding:6px 12px 20px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn gray sm" href="${SITE}" target="_blank" rel="noopener" style="text-decoration:none">🎮 Open BloxZ</a><button class="btn gray sm" id="mOut">${EMB?'✕ Back to BloxZ':'⏏ Sign out'}</button></div>
+ <div style="padding:6px 12px 20px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn gray sm" href="${SITE}" target="_blank" rel="noopener" style="text-decoration:none">🎮 Open BloxZ</a>${EMB?'':'<button class="btn gray sm" id="mConnect">🔗 Connect with BloxZ</button>'}<button class="btn gray sm" id="mOut">${EMB?'✕ Back to BloxZ':'⏏ Sign out'}</button></div>
  <div class="cpy" style="padding-bottom:20px">© Pixlect Studios · BLXZ-Connect is copyright protected. All rights reserved.</div>`;
- $('mOut').onclick=signOut;bindVerify($('meList'));const rg=$('rkGo');if(rg)rg.onclick=()=>claimRank($('rkIn').value.trim())}
+ $('mOut').onclick=signOut;bindVerify($('meList'));const rg=$('rkGo');if(rg)rg.onclick=()=>claimRank($('rkIn').value.trim());const mc=$('mConnect');if(mc)mc.onclick=connectBloxZ}
 async function claimRank(code){const m=$('rkMsg'),say=(t,ok)=>{m.textContent=t;m.style.color=ok?'#4ade80':'#ff8a80'};if(!/^[A-Za-z0-9_\-]{4,40}$/.test(code))return say('Rank codes are 4-40 letters, numbers, - or _.');
  if(!UID)return say('Still signing in… try again in a moment.');say('Checking…',1);
  for(const r of ['owner','developer','admin','mod','helper']){try{await db.ref('').update({['RankClaim/'+UID]:code,['StaffDev/'+UID]:{r,k:ME.k,n:ME.n,ts:Date.now()}});try{await db.ref('rankClaim/'+UID).remove()}catch(e){}ME.r=r;db.ref('ranks/'+ME.k).set(r).catch(()=>{});drawMe();gate();drawAll();drawMePane();toast('⭐ You are '+r+' on this device');return}catch(e){if(!/permission|denied/i.test(String(e&&(e.code||e.message)||e))){say('Could not check: '+(e.message||e));return}}}
@@ -638,7 +643,7 @@ async function reportMsg(m){if(REP.sent[m.id]){toast('Already reported');return}
 
 /* ---------- who can chat (same rules as BloxZ) ---------- */
 function gate(force){if(!ME)return;const g=$('gate');let h='';
- if(cur&&cur.type==='help'){if(!helpOK(cur))h='🛟 This person is not BloxZ staff any more, so this chat is closed.'}
+ if(cur&&cur.type==='help'){if(!helpOK(cur))h=(HELPIN[cur.id]&&!staff())?'🛟 This device doesn\'t have your staff rank active, so you can\'t reply yet. Enter your rank code again in 👤 You › 🔑 Staff rank code.':'🛟 This person is not BloxZ staff any more, so this chat is closed.'}
  else if(suspended())h=`⛔ <b>You are suspended.</b> You can read but not chat for ${fmtLeft(SUSP.until-nowS())}. Reason: ${esc(SUSP.reason||'No reason given')}.`;
  else if(mutedUntil>nowS())h=`🔇 <b>You are muted</b> until ${esc(new Date(mutedUntil-soff).toLocaleTimeString())}.`;
  else if(!canChat())h=`🛡️ <b>Verify your account to chat.</b> Email <b>${EMAIL}</b> with your BloxZ username, or enter your chat code in BloxZ › 🔑 CODE.<div class="gb"><button class="btn sm" data-copy>📋 Copy email</button><a class="btn gray sm" style="text-decoration:none" href="mailto:${EMAIL}?subject=${encodeURIComponent('BloxZ chat verification')}&body=${encodeURIComponent('Your username : '+ME.n+'\nWhy? \nAge : ')}">✉️ Email</a><button class="btn gray sm" data-askstaff>🛟 Ask staff</button></div>`;
