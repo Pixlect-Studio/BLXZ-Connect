@@ -388,7 +388,7 @@ async function signIn(create){
  catch(e){lmsg((e.message||String(e)).replace('Firebase: ',''))}finally{$('lgo').disabled=false}}
 let ME=null;
 function enter(p,hash){
- ME={k:nk(p.username),n:p.username,r:'player'}; /* ranks only come from a rank code on this device */
+ ME={k:nk(p.username),n:p.username,r:'player',c:hash}; /* rank starts at player; c is this account's password hash, used only to key the cross-device rank mirror */
  if($('lr').checked){ls('bloxz-user',p.username);ls('bloxz-cred',hash)}
  $('lp').value='';lmsg('');$('login').classList.add('hide');$('app').classList.remove('hide');start()}
 async function signInWith(u,c,quiet){if(!u||!c||!db)return false;if(!quiet)lmsg('Connecting your BloxZ account…',1);$('lu').value=u;
@@ -436,7 +436,7 @@ function start(){
  db.ref('online').on('value',s=>{ONG=s.val()||{};drawAll()});
  db.ref('friends/'+ME.k).on('value',s=>{FR=s.val()||{};drawAll();watchDMs()});
  db.ref('mutes/'+ME.k).on('value',s=>{MUTE=s.val()||null;gate()});
- onUid(uid=>db.ref('staffDev/'+uid).on('value',s=>{const v=s.val(),r=v&&v.k===ME.k&&RK[v.r]!==undefined?v.r:'player';if(r!==ME.r){ME.r=r;drawMe();gate();drawAll();try{drawMePane()}catch(e){}}if(r!=='player')db.ref('ranks/'+ME.k).set(r).catch(()=>{})},()=>{}));
+ onUid(uid=>{autoRestoreRank();db.ref('staffDev/'+uid).on('value',s=>{const v=s.val(),r=v&&v.k===ME.k&&RK[v.r]!==undefined?v.r:'player';if(r!==ME.r){ME.r=r;drawMe();gate();drawAll();try{drawMePane()}catch(e){}}if(r!=='player')db.ref('ranks/'+ME.k).set(r).catch(()=>{})},()=>{})});
  db.ref('susp/'+ME.k).on('value',s=>{const v=s.val();SUSP=v&&v.until>nowS()?v:null;gate()});
  db.ref('verified').on('value',s=>{VERI=s.val()||{};drawMe();gate();rerender()},()=>{});
  db.ref('chatOK').on('value',s=>{CHOK=s.val()||{};gate()},()=>{});
@@ -532,10 +532,43 @@ function drawMePane(){if(!ME)return;const t=hasTick(ME.k);
  <div style="padding:6px 12px 20px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn gray sm" href="${SITE}" target="_blank" rel="noopener" style="text-decoration:none">🎮 Open BloxZ</a>${EMB?'':'<button class="btn gray sm" id="mConnect">🔗 Connect with BloxZ</button>'}<button class="btn gray sm" id="mOut">${EMB?'✕ Back to BloxZ':'⏏ Sign out'}</button></div>
  <div class="cpy" style="padding-bottom:20px">© Pixlect Studios · BLXZ-Connect is copyright protected. All rights reserved.</div>`;
  $('mOut').onclick=signOut;bindVerify($('meList'));const rg=$('rkGo');if(rg)rg.onclick=()=>claimRank($('rkIn').value.trim());const mc=$('mConnect');if(mc)mc.onclick=connectBloxZ}
+/* mirrors the code to BloxZ/RankCodeByCred (keyed to a hash of this account's password hash, never readable
+   without it), so BloxZ, BLXZ-Staff and every other device signed into the same account pick the same rank up
+   with nothing to re-type - same mechanism BLXZ-Staff already used, now shared by all three apps. */
+const credKey=c=>'c'+nk(String(c||'').slice(0,80));
+/* tries a code against every rank in turn (Firebase only accepts the one it really matches).
+   silent=true is for the automatic cross-device pickup on load: no UI messages, and a bad/revoked
+   mirrored code just quietly does nothing instead of erroring. mirror=true saves the code back to
+   RankCodeByCred after a real win, so skip it when we're only replaying a code we just read from there. */
+async function tryCode(code,silent,mirror){
+ for(const r of ['owner','developer','admin','mod','helper']){
+  try{
+   await db.ref('').update({['RankClaim/'+UID]:code,['StaffDev/'+UID]:{r,k:ME.k,n:ME.n,ts:Date.now()}});
+   try{await db.ref('rankClaim/'+UID).remove()}catch(e){}
+   ME.r=r;db.ref('ranks/'+ME.k).set(r).catch(()=>{});drawMe();gate();drawAll();try{drawMePane()}catch(e){}
+   if(mirror&&ME.c)try{await db.ref('RankCodeByCred/'+credKey(ME.c)).set(code)}catch(e){}
+   if(!silent){if(document.getElementById('bzSet'))openSettings();toast((mirror?'⭐ You are ':'🔑 Welcome back - ')+r+(mirror?' on this device':''))}
+   return r;
+  }catch(e){if(!/permission|denied/i.test(String(e&&(e.code||e.message)||e))){if(!silent)throw e;break}}
+ }
+ try{await db.ref('rankClaim/'+UID).remove()}catch(e){}
+ return null;
+}
 async function claimRank(code,msgId){msgId=msgId||'rkMsg';const m=$(msgId),say=(t,ok)=>{if(m){m.textContent=t;m.style.color=ok?'#4ade80':'#ff8a80'}};if(!/^[A-Za-z0-9_\-]{4,40}$/.test(code))return say('Rank codes are 4-40 letters, numbers, - or _.');
  if(!UID)return say('Still signing in… try again in a moment.');say('Checking…',1);
- for(const r of ['owner','developer','admin','mod','helper']){try{await db.ref('').update({['RankClaim/'+UID]:code,['StaffDev/'+UID]:{r,k:ME.k,n:ME.n,ts:Date.now()}});try{await db.ref('rankClaim/'+UID).remove()}catch(e){}ME.r=r;db.ref('ranks/'+ME.k).set(r).catch(()=>{});drawMe();gate();drawAll();try{drawMePane()}catch(e){}if(document.getElementById('bzSet'))openSettings();toast('⭐ You are '+r+' on this device');return}catch(e){if(!/permission|denied/i.test(String(e&&(e.code||e.message)||e))){say('Could not check: '+(e.message||e));return}}}
- try{await db.ref('rankClaim/'+UID).remove()}catch(e){}say('That code is not a rank code.')}
+ try{const r=await tryCode(code,false,true);if(r)return}catch(e){return say('Could not check: '+(e.message||e))}
+ say('That code is not a rank code.')}
+/* on load: if this device has no rank for this account yet, see whether some OTHER device (or BloxZ,
+   or BLXZ-Staff) already unlocked one for this exact account, and pick it up automatically */
+async function autoRestoreRank(){
+ if(!UID||!ME||!ME.c)return;
+ try{
+  const cur=(await db.ref('staffDev/'+UID).once('value')).val();
+  if(cur&&cur.k===ME.k&&RK[cur.r]!==undefined)return;
+  const code=(await db.ref('RankCodeByCred/'+credKey(ME.c)).once('value')).val();
+  if(code)await tryCode(code,true,false);
+ }catch(e){}
+}
 function verifyHTML(){const t=hasTick(ME.k);
  if(t)return '<b>✔ You are Verified.</b><div style="color:var(--mut);font-size:13px;margin-top:4px">The ✔ shows next to your name everywhere.</div>';
  return `<b>${canChat()?'Get the ✔ Verified badge':'Verify your account to chat'}</b><div style="color:var(--mut);font-size:13px;margin:4px 0 8px">Email <b style="color:#fff">${EMAIL}</b> with your BloxZ username, why, and your age. You'll get a code to enter in BloxZ › 🔑 CODE.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-copy>📋 Copy email</button><a class="btn gray sm" style="text-decoration:none" href="mailto:${EMAIL}?subject=${encodeURIComponent(canChat()?'BloxZ Verified badge':'BloxZ chat verification')}&body=${encodeURIComponent('Your username : '+ME.n+'\nWhy? \nAge : ')}">✉️ Email</a></div>`}
